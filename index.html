@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vouch: check the seller before you pay</title>
+<meta name="description" content="Vouch is a trust layer for online sellers in India. Look up an Instagram seller to see verified deliveries, open disputes and tiers, and read community posts before you pay.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#FAFAFA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0C0C0E" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Vouch: check the seller before you pay">
+<meta property="og:description" content="Look up an Instagram seller to see verified deliveries, open disputes and what other buyers say, before you send a rupee.">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/vouch-icon-64.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/vouch-icon-180.png">
+<script>
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  var t = null;
+  try { t = localStorage.getItem('vouch-theme'); } catch (e) {}
+  if (t !== 'light' && t !== 'dark') t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  d.setAttribute('data-theme', t);
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header" id="siteHeader">
+  <div class="container header-inner">
+    <a class="brand" href="#top" aria-label="Vouch home">
+      <img class="logo-on-light" src="assets/vouch-wordmark-dark.png" width="456" height="128" alt="Vouch">
+      <img class="logo-on-dark" src="assets/vouch-wordmark-light.png" width="450" height="128" alt="Vouch">
+    </a>
+    <nav class="primary-nav" aria-label="Primary">
+      <a href="#features" data-nav>Features</a>
+      <a href="#disputes" data-nav>Disputes</a>
+      <a href="#tiers" data-nav>Tiers</a>
+      <a href="#community" data-nav>Community</a>
+      <a href="#faq" data-nav>FAQ</a>
+    </nav>
+    <div class="header-actions">
+      <button class="icon-btn theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark theme" title="Switch to dark theme">
+        <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 019.5 4a7 7 0 109.9 11.4 8.6 8.6 0 00.6-.9z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2 12h2.5M19.5 12H22M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+      </button>
+      <a class="btn btn--sm header-cta" href="https://tally.so/r/gbAxGD" data-waitlist>Join waitlist</a>
+      <button class="icon-btn menu-toggle" id="menuToggle" type="button" aria-controls="mobileMenu" aria-expanded="false" aria-label="Open menu"><span></span><span></span></button>
+    </div>
+  </div>
+  <div class="scroll-progress" aria-hidden="true"><span id="scrollBar"></span></div>
+  <div class="mobile-menu" id="mobileMenu">
+    <a href="#features">Features <span aria-hidden="true">→</span></a>
+    <a href="#disputes">Disputes <span aria-hidden="true">→</span></a>
+    <a href="#tiers">Tiers <span aria-hidden="true">→</span></a>
+    <a href="#community">Community <span aria-hidden="true">→</span></a>
+    <a href="#faq">FAQ <span aria-hidden="true">→</span></a>
+    <a class="btn mobile-menu-cta" href="https://tally.so/r/gbAxGD" data-waitlist>Join waitlist</a>
+  </div>
+</header>
+
+<main id="main">
+<section class="hero" aria-labelledby="hero-title">
+  <div class="hero-bg" aria-hidden="true"></div>
+  <div class="container">
+    <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Trust layer for online sellers in India</p>
+    <h1 class="hero-title" id="hero-title">
+      <span class="line"><span>Check the seller</span></span>
+      <span class="line"><span>before you pay.</span></span>
+    </h1>
+    <p class="hero-lead">Look up any online seller on Instagram. See verified deliveries, open disputes and what other buyers say, before you send a rupee.</p>
+    <div class="cat-row" aria-label="Seller categories">
+      <span class="cat" style="--i:0"><i style="background:#C2185B"></i>Fashion</span>
+      <span class="cat" style="--i:1"><i style="background:#3B5BFF"></i>Sneakers</span>
+      <span class="cat" style="--i:2"><i style="background:#0E7C86"></i>Electronics</span>
+      <span class="cat" style="--i:3"><i style="background:#7A3CF0"></i>Beauty</span>
+      <span class="cat" style="--i:4"><i style="background:#B45309"></i>Home</span>
+      <span class="cat" style="--i:5"><i style="background:#1A7F4B"></i>Handmade</span>
+      <span class="cat" style="--i:6"><i style="background:#D92D20"></i>Gifts</span>
+    </div>
+
+    <div class="panel lookup" id="lookup">
+      <label class="search" for="sellerInput">
+        <svg class="search-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.6-4.6"/></svg>
+        <span class="sr-only">Instagram handle</span>
+        <input id="sellerInput" type="text" inputmode="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Enter an Instagram handle, like @loomandlane" value="@loomandlane">
+        <button class="search-clear" id="searchClear" type="button" aria-label="Clear handle" hidden><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <kbd class="search-kbd" id="searchKbd" aria-hidden="true">/</kbd>
+      </label>
+      <div class="samples" role="group" aria-label="Sample sellers">
+        <span class="samples-label">Try a sample</span>
+        <button class="chip sample-chip is-active" type="button" data-handle="@loomandlane">@loomandlane</button>
+        <button class="chip sample-chip" type="button" data-handle="@pixelbazaar.in">@pixelbazaar.in</button>
+        <button class="chip sample-chip" type="button" data-handle="@glowshelf.co">@glowshelf.co</button>
+      </div>
+      <div class="result" aria-live="polite" aria-atomic="false">
+        <div class="result-main">
+          <div class="status-line"><span class="status-dot is-ok" id="statusDot" aria-hidden="true"></span><span class="status-text is-ok" id="statusText">Verified seller</span></div>
+          <p class="seller-handle" id="sellerHandle">@loomandlane</p>
+          <div class="tier-row"><span class="tag" id="sellerTier" style="background:#FFE08A">Gold</span></div>
+          <p class="seller-note" id="sellerNote">14 months active. Every delivery confirmed against courier tracking.</p>
+        </div>
+        <div class="result-stats">
+          <div class="stat">
+            <div class="stat-head"><span>Confirmed deliveries</span><b id="statDeliveries">214</b></div>
+            <div class="bar"><span class="bar-fill" id="barDeliveries" style="width:86%"></span></div>
+          </div>
+          <div class="stat">
+            <div class="stat-head"><span>From buyers who found us themselves</span><b id="statInd">86%</b></div>
+            <div class="bar"><span class="bar-fill bar-fill--teal" id="barInd" style="width:86%"></span></div>
+          </div>
+          <div class="stat-row"><span>Dispute rate</span><b id="statRate">1.4%</b></div>
+          <div class="stat-row"><span>Open disputes</span><b id="statOpen">0</b></div>
+        </div>
+      </div>
+    </div>
+    <p class="fineprint">Sample sellers with made-up data, shown to demonstrate the lookup.</p>
+  </div>
+</section>
+
+<section id="features" class="section section--surface" aria-labelledby="features-title">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">Features</p>
+      <h2 id="features-title">Trust you can trace back to a payment.</h2>
+    </div>
+    <div class="features">
+      <article class="feature" data-reveal style="--d:0">
+        <div class="feature-icon" style="--ic:#3B5BFF;--ibg:#E8ECFF"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 100 14 7 7 0 000-14zM21 21l-5-5"/></svg></div>
+        <h3 class="feature-title">Seller lookup</h3>
+        <p class="feature-desc">Paste an Instagram handle and see a seller’s record in seconds.</p>
+      </article>
+      <article class="feature" data-reveal style="--d:1">
+        <div class="feature-icon" style="--ic:#1A7F4B;--ibg:#DDF3E6"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></div>
+        <h3 class="feature-title">Verified deliveries</h3>
+        <p class="feature-desc">Orders are checked against courier tracking, and we ask the buyer ourselves. Sellers never collect their own confirmations.</p>
+      </article>
+      <article class="feature" data-reveal style="--d:2">
+        <div class="feature-icon" style="--ic:#D92D20;--ibg:#FDE4E1"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8zM14 3v5h5M9 13h6M9 17h4"/></svg></div>
+        <h3 class="feature-title">Evidence-backed reports</h3>
+        <p class="feature-desc">Every report needs a transaction ID that matches the seller’s payment details. Random accusations can’t stick.</p>
+      </article>
+      <article class="feature" data-reveal style="--d:3">
+        <div class="feature-icon" style="--ic:#B45309;--ibg:#FFF0D0"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 01-11.5 7.2L4 21l1.8-5.5A8 8 0 1121 12z"/></svg></div>
+        <h3 class="feature-title">Right of reply</h3>
+        <p class="feature-desc">Sellers get 72 hours to answer with evidence before anything is made public, and one appeal after a decision.</p>
+      </article>
+      <article class="feature" data-reveal style="--d:4">
+        <div class="feature-icon" style="--ic:#7A3CF0;--ibg:#EEE6FF"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg></div>
+        <h3 class="feature-title">Trust tiers</h3>
+        <p class="feature-desc">Bronze, Silver and Gold are earned over time, with real buyers and low disputes. They can’t be bought.</p>
+      </article>
+      <article class="feature" data-reveal style="--d:5">
+        <div class="feature-icon" style="--ic:#0E7C86;--ibg:#D8F2F4"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 20v-1a4 4 0 00-4-4H7a4 4 0 00-4 4v1M9.5 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM21 20v-1a4 4 0 00-3-3.9M16 4.2a3.5 3.5 0 010 6.6"/></svg></div>
+        <h3 class="feature-title">Community</h3>
+        <p class="feature-desc">Ask about a seller, share what happened, and see which posts are backed by a real purchase.</p>
+      </article>
+      <article class="feature" data-reveal style="--d:6">
+        <div class="feature-icon" style="--ic:#C2185B;--ibg:#FCE4EE"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg></div>
+        <h3 class="feature-title">Repeat-offender tracking</h3>
+        <p class="feature-desc">A confirmed scammer can’t restart under a new handle. Linked UPI IDs, phone numbers and accounts stay flagged.</p>
+      </article>
+      <article class="feature" data-reveal style="--d:7">
+        <div class="feature-icon" style="--ic:#1A7F4B;--ibg:#DDF3E6"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4"/></svg></div>
+        <h3 class="feature-title">Badges you can check</h3>
+        <p class="feature-desc">Every badge links to a live profile, so a copied logo doesn’t fool anyone.</p>
+      </article>
+      <article class="feature" data-reveal style="--d:8">
+        <div class="feature-icon" style="--ic:#3B5BFF;--ibg:#E8ECFF"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11V8a6 6 0 0112 0v3M5 11h14v10H5z"/></svg></div>
+        <h3 class="feature-title">Private by default</h3>
+        <p class="feature-desc">Buyer names are never shown, and phone numbers and UPI IDs are masked in public.</p>
+      </article>
+    </div>
+  </div>
+</section>
+<section id="disputes" class="section section--dark" aria-labelledby="disputes-title">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow eyebrow--on-dark">Dispute process</p>
+      <h2 id="disputes-title">Every report gets a fair hearing.</h2>
+      <p class="lead">Select a stage to see what happens, and what buyers can see while it does.</p>
+    </div>
+    <div class="stepper" data-reveal>
+      <div class="stepper-track" aria-hidden="true"><span class="stepper-fill" id="stageFill"></span></div>
+      <div class="stepper-steps" id="stageTabs" role="tablist" aria-label="Dispute stages">
+        <button class="step is-active" type="button" role="tab" id="stage-tab-0" aria-selected="true" aria-controls="stagePanel" tabindex="0"><span class="step-num">01</span><span class="step-name">Report</span></button>
+        <button class="step" type="button" role="tab" id="stage-tab-1" aria-selected="false" aria-controls="stagePanel" tabindex="-1"><span class="step-num">02</span><span class="step-name">Notice</span></button>
+        <button class="step" type="button" role="tab" id="stage-tab-2" aria-selected="false" aria-controls="stagePanel" tabindex="-1"><span class="step-num">03</span><span class="step-name">Reply</span></button>
+        <button class="step" type="button" role="tab" id="stage-tab-3" aria-selected="false" aria-controls="stagePanel" tabindex="-1"><span class="step-num">04</span><span class="step-name">Review</span></button>
+        <button class="step" type="button" role="tab" id="stage-tab-4" aria-selected="false" aria-controls="stagePanel" tabindex="-1"><span class="step-num">05</span><span class="step-name">Outcome</span></button>
+      </div>
+    </div>
+    <div class="stage-panel" id="stagePanel" role="tabpanel" aria-labelledby="stage-tab-0" data-reveal style="--d:1">
+      <div class="stage-copy">
+        <div class="stage-count" id="stageCount">Stage 1 of 5</div>
+        <h3 id="stageName">Report</h3>
+        <p id="stageBody">A buyer files a report with the payment’s transaction ID. It has to match a payment detail on the seller’s profile. No match, no report.</p>
+      </div>
+      <div class="stage-see">
+        <div class="stage-see-label">What buyers see</div>
+        <p id="stageSee">Nothing yet.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="tiers" class="section section--tint-blue" aria-labelledby="tiers-title">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">Trust tiers</p>
+      <h2 id="tiers-title">Tiers are earned, never bought.</h2>
+      <p class="lead">Time, different buyers and a clean record all count. A new account can’t skip ahead, and a subscription only ever pays for tools.</p>
+    </div>
+    <div class="seg seg--4" id="tierSeg" role="tablist" aria-label="Trust tiers" data-reveal>
+      <span class="seg-pill" id="tierPill" style="transform:translateX(200%)" aria-hidden="true"></span>
+      <button type="button" role="tab" aria-selected="false" tabindex="-1">Verified</button>
+      <button type="button" role="tab" aria-selected="false" tabindex="-1">Bronze</button>
+      <button type="button" role="tab" class="is-active" aria-selected="true" tabindex="0">Silver</button>
+      <button type="button" role="tab" aria-selected="false" tabindex="-1">Gold</button>
+    </div>
+    <div class="panel tier-panel" data-reveal style="--d:1">
+      <div class="tier-summary">
+        <span class="tag" id="tierTag" style="background:#D9DEE8">Silver</span>
+        <p class="tier-blurb" id="tierBlurb">A steady record over months, with few disputes.</p>
+      </div>
+      <div class="tier-metrics">
+        <div class="stat">
+          <div class="stat-head"><span>Confirmed deliveries</span><b id="tierVal0">30</b></div>
+          <div class="bar"><span class="bar-fill" id="tierBar0" style="width:30%;background:#7C8AA5"></span></div>
+        </div>
+        <div class="stat">
+          <div class="stat-head"><span>Different buyers</span><b id="tierVal1">20</b></div>
+          <div class="bar"><span class="bar-fill" id="tierBar1" style="width:33.33%;background:#7C8AA5"></span></div>
+        </div>
+        <div class="stat">
+          <div class="stat-head"><span>Days active</span><b id="tierVal2">90</b></div>
+          <div class="bar"><span class="bar-fill" id="tierBar2" style="width:50%;background:#7C8AA5"></span></div>
+        </div>
+        <div class="stat-row"><span>Dispute rate</span><b id="tierVal3">Under 5% disputed</b></div>
+        <div class="stat-row"><span>Largest order allowed</span><b id="tierVal4">₹15,000</b></div>
+      </div>
+    </div>
+    <p class="footnote">Starting thresholds. We’ll tune them as real data comes in.</p>
+  </div>
+</section>
+
+<section id="community" class="section section--tint-green" aria-labelledby="community-title">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">Community</p>
+      <h2 id="community-title">Ask first. Pay second.</h2>
+      <p class="lead">Sign in with a magic link, no password or phone number. Join the conversation right away, and add proof when you want a post to count.</p>
+    </div>
+    <div class="seg seg--2" id="laneSeg" role="tablist" aria-label="Post types" data-reveal>
+      <span class="seg-pill" id="lanePill" aria-hidden="true"></span>
+      <button type="button" role="tab" class="is-active" aria-selected="true" tabindex="0">Discussion</button>
+      <button type="button" role="tab" aria-selected="false" tabindex="-1">Verified</button>
+    </div>
+    <div class="lanes" data-reveal style="--d:1">
+      <div class="lane" id="laneDiscussion" role="tabpanel">
+        <article class="post">
+          <div class="post-head"><span class="avatar avatar--pink" aria-hidden="true">R</span><div><div class="post-by">riya.m</div><div class="post-meta">asked</div></div></div>
+          <p>Has anyone bought from @glowshelf.co? Checking before I pay.</p>
+          <span class="tag tag--muted">Unverified · doesn’t change the score</span>
+        </article>
+        <article class="post post--reply">
+          <div class="post-head"><span class="avatar avatar--blue" aria-hidden="true">A</span><div><div class="post-by">arjun.s</div><div class="post-meta">replied</div></div></div>
+          <p>Ordered in March. Nine days, but it arrived and matched the photos.</p>
+          <span class="tag tag--muted">Unverified · doesn’t change the score</span>
+        </article>
+      </div>
+      <div class="lane" id="laneVerified" role="tabpanel" hidden>
+        <article class="post post--good">
+          <div class="post-head"><span class="avatar avatar--green" aria-hidden="true">A</span><div><div class="post-by">arjun.s</div><div class="post-meta">review</div></div></div>
+          <p>₹4,200 order. Tracking matched, delivered in 4 days, exactly as listed.</p>
+          <span class="tag tag--ok">Verified purchase · counts toward the score</span>
+        </article>
+        <article class="post post--bad">
+          <div class="post-head"><span class="avatar avatar--red" aria-hidden="true">M</span><div><div class="post-by">meera.k</div><div class="post-meta">report</div></div></div>
+          <p>Paid ₹3,800 and was sent a tracking number that doesn’t exist.</p>
+          <span class="tag tag--bad">Payment verified · seller has 72 hours to reply</span>
+        </article>
+      </div>
+    </div>
+    <p class="footnote">Sample posts, written to show how the two lanes work.</p>
+  </div>
+</section>
+<section class="section audience-section" aria-label="Who Vouch is for">
+  <div class="container">
+    <div class="audience-grid">
+      <article class="audience-card" data-reveal>
+        <div class="audience-icon" style="--ic:#3B5BFF;--ibg:#E8ECFF"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.6-4.6"/></svg></div>
+        <h2>For buyers</h2>
+        <p>Search a seller before you pay. Ask other buyers. If something goes wrong, report it with your payment proof and follow the case until it’s decided.</p>
+      </article>
+      <article class="audience-card" data-reveal style="--d:1">
+        <div class="audience-icon" style="--ic:#1A7F4B;--ibg:#DDF3E6"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4"/></svg></div>
+        <h2>For sellers</h2>
+        <p>Get verified once, then build a record with every delivery. Answer disputes with evidence. Honest sellers shouldn’t lose sales to the ones who aren’t.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="faq" class="section section--faq" aria-labelledby="faq-title">
+  <div class="container container--narrow">
+    <div class="section-head">
+      <p class="eyebrow">FAQ</p>
+      <h2 id="faq-title">Questions, answered plainly.</h2>
+    </div>
+    <div class="faq">
+      <div class="faq-item is-open">
+        <button class="faq-q" type="button" id="faq-q-1" aria-expanded="true" aria-controls="faq-a-1"><span>Does a badge mean a seller is safe?</span><span class="faq-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 8h10"/><path class="v" d="M8 3v10"/></svg></span></button>
+        <div class="faq-a" id="faq-a-1" role="region" aria-labelledby="faq-q-1"><div class="faq-a-inner"><p>No. A badge reflects verified records up to now. It can’t promise future behaviour, so pay in a way you can reverse when you can.</p></div></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" type="button" id="faq-q-2" aria-expanded="false" aria-controls="faq-a-2"><span>Why do I need a transaction ID to report?</span><span class="faq-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 8h10"/><path class="v" d="M8 3v10"/></svg></span></button>
+        <div class="faq-a" id="faq-a-2" role="region" aria-labelledby="faq-q-2"><div class="faq-a-inner"><p>It ties each report to a real payment, so false reports can’t damage honest sellers.</p></div></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" type="button" id="faq-q-3" aria-expanded="false" aria-controls="faq-a-3"><span>Can a seller pay for a higher tier?</span><span class="faq-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 8h10"/><path class="v" d="M8 3v10"/></svg></span></button>
+        <div class="faq-a" id="faq-a-3" role="region" aria-labelledby="faq-q-3"><div class="faq-a-inner"><p>No. Tiers come only from deliveries, time and disputes. A subscription, if there is one, pays for tools.</p></div></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" type="button" id="faq-q-4" aria-expanded="false" aria-controls="faq-a-4"><span>What if a report about me is false?</span><span class="faq-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 8h10"/><path class="v" d="M8 3v10"/></svg></span></button>
+        <div class="faq-a" id="faq-a-4" role="region" aria-labelledby="faq-q-4"><div class="faq-a-inner"><p>You get 72 hours to reply with evidence, a person reviews it, and you can appeal once.</p></div></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" type="button" id="faq-q-5" aria-expanded="false" aria-controls="faq-a-5"><span>Is Vouch connected to Instagram?</span><span class="faq-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 8h10"/><path class="v" d="M8 3v10"/></svg></span></button>
+        <div class="faq-a" id="faq-a-5" role="region" aria-labelledby="faq-q-5"><div class="faq-a-inner"><p>No. We’re independent and don’t use Instagram’s verification.</p></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="join" class="section section--dark join" aria-labelledby="join-title">
+  <div class="container join-inner">
+    <img class="join-icon" src="assets/vouch-icon-180.png" width="180" height="180" alt="" data-reveal>
+    <h2 id="join-title" data-reveal style="--d:1">Be there when it opens.</h2>
+    <p class="lead" data-reveal style="--d:2">We’re starting with Instagram sellers across India, in every category from clothes to gadgets.</p>
+    <div class="waitlist" data-reveal style="--d:3">
+      <a class="btn btn--invert waitlist-btn" href="https://tally.so/r/gbAxGD" data-waitlist>Join waitlist</a>
+      <p class="waitlist-note">Opens a short form in a popup. <a href="/privacy">Privacy notice</a></p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-top">
+      <a class="footer-brand" href="#top" aria-label="Vouch home"><img src="assets/vouch-wordmark-light.png" width="450" height="128" alt="Vouch"></a>
+      <nav class="footer-nav" aria-label="Footer">
+        <a href="#features">Features</a>
+        <a href="#disputes">Disputes</a>
+        <a href="#tiers">Tiers</a>
+        <a href="#community">Community</a>
+        <a href="#faq">FAQ</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+      </nav>
+    </div>
+    <div class="footer-bottom">
+      <p class="footer-legal">Vouch is independent and isn’t affiliated with Instagram or Meta. A badge reflects verified records. It isn’t a guarantee of future behaviour, so pay in a way you can reverse when you can.</p>
+      <div class="footer-meta">
+        <span>© 2026 Vouch</span>
+        <a class="to-top" href="#top">Back to top <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5"/></svg></a>
+      </div>
+    </div>
+  </div>
+</footer>
+<script src="script.js" defer></script>
+</body>
+</html>
