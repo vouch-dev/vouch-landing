@@ -7,7 +7,7 @@
     <img src="https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white" alt="HTML5">
     <img src="https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css&logoColor=white" alt="CSS3">
     <img src="https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black" alt="JavaScript">
-    <img src="https://img.shields.io/badge/Dependencies-0-1A7F4B?style=for-the-badge" alt="Zero dependencies">
+    <img src="https://img.shields.io/badge/Runtime%20deps-0-1A7F4B?style=for-the-badge" alt="Zero runtime dependencies">
     <img src="https://img.shields.io/badge/Waitlist-Tally-3B5BFF?style=for-the-badge" alt="Waitlist on Tally">
   </p>
   <p>
@@ -77,7 +77,7 @@ Tiers come from deliveries, time and disputes — never from a payment. Starting
 
 ## Built with plain web tech
 
-No framework, no build step, no dependencies. Just hand-written HTML, CSS and JavaScript that loads fast and works everywhere.
+No framework and no runtime dependencies. The pages are hand-written HTML, CSS and JavaScript. Vite bundles them into `dist/` for production.
 
 - **Light and dark theme** — follows your system by default, and the toggle remembers your choice.
 - **Keyboard friendly** — skip link, visible focus rings, arrow-key tabs and a working mobile menu.
@@ -94,10 +94,17 @@ vouch-landing/
 ├── index.html          # Landing page: hero lookup demo, features, disputes, tiers, community, FAQ, waitlist
 ├── privacy.html        # Privacy notice
 ├── terms.html          # Terms of use
+├── 404.html            # Not found page
 ├── styles.css          # Site styles, light and dark themes, responsive layout
 ├── legal.css           # Extra styles for the legal pages
 ├── script.js           # Lookup demo, tabs, FAQ, theme, mobile menu, Tally popup
 ├── assets/             # Vouch logos and app icons
+├── public/robots.txt   # Copied to dist/robots.txt
+├── vite.config.js      # Vite build and clean URL settings
+├── package.json        # Vite scripts and Node 22 engine
+├── package-lock.json   # Locked build tool versions
+├── .nvmrc              # Node 22
+├── DEPLOY.md           # Cloudflare Pages settings and pre-push checklist
 └── README.md
 ```
 
@@ -107,19 +114,26 @@ vouch-landing/
 | Privacy notice | `/privacy` | `privacy.html` |
 | Terms of use | `/terms` | `terms.html` |
 
-Clean URLs (`/privacy`, `/terms`) work on Cloudflare Pages, Workers Static Assets and Freebuff Sites without extra rules.
+Clean URLs (`/privacy`, `/terms`) work on Cloudflare Pages. `npm run dev` and `npm run preview` also serve them.
 
 ---
 
 ## Run it locally
 
+Use Node 22. Then:
+
 ```bash
 git clone https://github.com/vouch-dev/vouch-landing.git
 cd vouch-landing
-npx serve .
+npm ci
+npm run dev
 ```
 
-Then open the URL that `serve` prints. To test a campaign link, add UTM parameters:
+Open the URL that Vite prints. To test a production build, run `npm run build` and then `npm run preview`.
+
+Cloudflare Pages settings and the pre-push checklist are in [DEPLOY.md](DEPLOY.md).
+
+To test a campaign link, add UTM parameters:
 
 ```text
 http://localhost:3000/?utm_source=instagram&utm_campaign=launch

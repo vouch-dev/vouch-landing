@@ -1,0 +1,50 @@
+# Deploy to Cloudflare Pages
+
+Vouch is a static site. Vite builds it into `dist/`, and Cloudflare Pages serves that folder.
+
+## Cloudflare Pages settings
+
+Open Cloudflare dashboard → **Workers & Pages** → your Pages project → **Settings** → **Builds & deployments**.
+
+| Setting | Value |
+| --- | --- |
+| Production branch | `main` |
+| Framework preset | `Vite` (or `None`) |
+| Root directory | *(leave empty)*: the repo root |
+| Build command | `npm run build` |
+| Build output directory | `dist` |
+| Node version | `22` |
+
+To pin Node 22, add a build environment variable in **Settings** → **Environment variables** for both **Production** and **Preview**:
+
+| Variable | Value | Required |
+| --- | --- | --- |
+| `NODE_VERSION` | `22` | Yes |
+
+The repo also has `.nvmrc` (`22`) and `"engines": { "node": "22.x" }` in `package.json`.
+
+## Environment variables
+
+- `NODE_VERSION=22` is the only required variable. It pins the Node version for the build.
+- The site needs no secrets and no other variables to build.
+- **No secrets in any `VITE_` variable.** Vite inlines `VITE_*` values into the public JavaScript, so anyone can read them.
+- `VITE_ENABLE_APP` is not used by this repo. There are no app routes and no `DevRoleSwitcher` in the code. If app code is added later, read the flag as `import.meta.env.VITE_ENABLE_APP === 'true'` so it is `false` when unset, and keep the app code out of the bundle when it is `false`.
+
+## What Pages serves
+
+- `/` → `index.html`
+- `/privacy` → `privacy.html` (Pages clean URLs)
+- `/terms` → `terms.html` (Pages clean URLs)
+- Missing paths → `404.html`
+
+`robots.txt` is in `public/` and is copied to `dist/robots.txt`.
+
+This site uses Pages only. The earlier Worker files (`wrangler.jsonc`, `worker.js`, `.assetsignore`) were removed.
+
+## Checklist before every push
+
+1. **Clean build passes.** In a fresh clone, run `npm ci` then `npm run build`. Check that `dist/index.html` exists.
+2. **Preview works.** Run `npm run preview` and open `/`, `/privacy` and `/terms` directly.
+3. **Lockfile is committed.** `package.json` and `package-lock.json` are tracked, and `npm ci` passes from the lockfile.
+4. **No secrets.** Run `git status` and `git diff --cached`. No `.env`, keys or tokens are staged.
+5. **No secrets in `VITE_` variables.** Only public values go in `VITE_*`.
