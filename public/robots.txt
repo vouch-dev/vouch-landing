@@ -1,2 +1,3 @@
 User-agent: *
 Allow: /
+Sitemap: https://govouch.pages.dev/sitemap.xml
