@@ -1,0 +1,358 @@
+// Route table from FRAMEWORK.md section 2. Real landing and legal pages (/, /privacy, /terms)
+// are separate static pages and are not part of this app router.
+// Access and feature flags follow FRAMEWORK.md sections 2 and 7.
+
+import {
+  searchSellers,
+  getSeller,
+  listPosts,
+  getPost,
+  listConfirmations,
+  getConfirmation,
+  listReports,
+  getReport,
+  listOrders,
+  listSellers,
+  getAdminCounts,
+} from '../lib/api.js';
+import {
+  lookupExtra,
+  sellerExtra,
+  communityExtra,
+  signinExtra,
+  joinExtra,
+  confirmExtra,
+  adminExtra,
+} from '../pages/extras.js';
+
+/**
+ * @typedef {Object} Route
+ * @property {string} path
+ * @property {string} title
+ * @property {string} [description]
+ * @property {'marketing'|'app'|'account'|'auth'|'minimal'|'admin'} layout
+ * @property {'buyer'|'seller'} [variant]   For the account layout.
+ * @property {import('../lib/types.js').Access} [access]
+ * @property {keyof import('../lib/flags.js').FeatureFlags} [flag]
+ * @property {(params: Record<string, string>) => Promise<any>} [load]
+ * @property {(data: any, params: Record<string, string>) => Node|null} [extra]
+ * @property {string} [emptyText]
+ */
+
+/** @type {Route[]} */
+export const ROUTES = [
+  /* Marketing stubs */
+  {
+    path: '/thanks',
+    title: 'Thanks for joining',
+    description: 'Waitlist thank-you page. Static text with sample content.',
+    layout: 'marketing',
+    access: 'public',
+    load: async () => ({ ok: true }),
+  },
+  {
+    path: '/how-it-works',
+    title: 'How it works',
+    description: 'Four-step explainer: look up, pay, confirm, review. Static text.',
+    layout: 'marketing',
+    access: 'public',
+    load: async () => ({ ok: true }),
+  },
+  {
+    path: '/tiers',
+    title: 'Trust tiers',
+    description: 'Verified, Bronze, Silver and Gold. Tiers come from deliveries, time and disputes, never from a payment.',
+    layout: 'marketing',
+    access: 'public',
+    flag: 'tiers',
+    load: async () => ({ ok: true }),
+  },
+  {
+    path: '/rules',
+    title: 'Community and report rules',
+    description: 'Short, plain rules for posts, reports and seller replies. Static text.',
+    layout: 'marketing',
+    access: 'public',
+    load: async () => ({ ok: true }),
+  },
+
+  /* App */
+  {
+    path: '/lookup',
+    title: 'Check a seller',
+    description: 'Search a seller by handle and see their sample record before you pay.',
+    layout: 'app',
+    access: 'public',
+    flag: 'lookup',
+    load: () => searchSellers(''),
+    extra: () => lookupExtra(),
+  },
+  {
+    path: '/seller/:handle',
+    title: 'Seller profile',
+    description: 'Trust summary, tiers, recent verified deliveries, and community posts. Sample seller data.',
+    layout: 'app',
+    access: 'public',
+    flag: 'lookup',
+    load: ({ handle }) => getSeller(handle),
+    extra: (seller) => sellerExtra(seller),
+  },
+  {
+    path: '/seller/:handle/report',
+    title: 'Report a seller',
+    description: 'Report stepper: payment, what happened, evidence, review. Nothing is submitted.',
+    layout: 'app',
+    access: 'signed_in',
+    flag: 'reports',
+    load: ({ handle }) => getSeller(handle),
+  },
+  {
+    path: '/community',
+    title: 'Community',
+    description: 'Discussion and Verified lanes. Sample posts only.',
+    layout: 'app',
+    access: 'public',
+    flag: 'community',
+    load: () => listPosts(),
+    extra: (posts) => communityExtra(posts),
+  },
+  {
+    path: '/community/:id',
+    title: 'Community thread',
+    description: 'One sample thread with seller replies. Read only.',
+    layout: 'app',
+    access: 'public',
+    flag: 'community',
+    load: ({ id }) => getPost(id),
+  },
+
+  /* Auth */
+  {
+    path: '/signin',
+    title: 'Sign in',
+    description: 'Enter an email and get a magic link. Sample form only.',
+    layout: 'auth',
+    access: 'public',
+    load: async () => ({ ok: true }),
+    extra: () => signinExtra(),
+  },
+  {
+    path: '/signin/check-email',
+    title: 'Check your inbox',
+    description: 'We would send a sign-in link to your email. Sample screen only.',
+    layout: 'auth',
+    access: 'public',
+    load: async () => ({ ok: true }),
+  },
+  {
+    path: '/join',
+    title: 'Join Vouch',
+    description: 'Choose Buyer or Seller. Sample screen only.',
+    layout: 'auth',
+    access: 'public',
+    load: async () => ({ ok: true }),
+    extra: () => joinExtra(),
+  },
+
+  /* Minimal */
+  {
+    path: '/confirm/:token',
+    title: 'Confirm delivery',
+    description: 'Buyer confirms a delivery in one screen. Nothing is saved.',
+    layout: 'minimal',
+    access: 'public',
+    flag: 'confirmations',
+    load: () => getConfirmation('c-1001'),
+    extra: (confirmation) => confirmExtra(confirmation),
+  },
+
+  /* Buyer account */
+  {
+    path: '/account',
+    title: 'Account overview',
+    description: 'Your confirmations, reports and settings in one place. Sample records.',
+    layout: 'account',
+    variant: 'buyer',
+    access: 'buyer',
+    load: async () => ({ ok: true }),
+  },
+  {
+    path: '/account/confirmations',
+    title: 'Confirmations',
+    description: 'Orders waiting for your confirmation. Sample records.',
+    layout: 'account',
+    variant: 'buyer',
+    access: 'buyer',
+    flag: 'confirmations',
+    load: () => listConfirmations(),
+  },
+  {
+    path: '/account/reports',
+    title: 'My reports',
+    description: 'Reports you filed and their status. Sample records.',
+    layout: 'account',
+    variant: 'buyer',
+    access: 'buyer',
+    flag: 'reports',
+    load: () => listReports(),
+  },
+  {
+    path: '/account/settings',
+    title: 'Settings',
+    description: 'Profile, data and account deletion. Sample screen only.',
+    layout: 'account',
+    variant: 'buyer',
+    access: 'buyer',
+    load: async () => ({ ok: true }),
+  },
+
+  /* Seller dashboard */
+  {
+    path: '/dashboard',
+    title: 'Seller overview',
+    description: 'Tier, deliveries, onboarding checklist and recent orders. Sample records.',
+    layout: 'account',
+    variant: 'seller',
+    access: 'seller',
+    load: () => listOrders('s-loomandlane'),
+  },
+  {
+    path: '/dashboard/onboarding',
+    title: 'Verification checklist',
+    description: 'Steps to verify a seller account. Sample screen only.',
+    layout: 'account',
+    variant: 'seller',
+    access: 'seller',
+    load: async () => ({ ok: true }),
+  },
+  {
+    path: '/dashboard/orders',
+    title: 'Orders',
+    description: 'Orders table with an add-order drawer. Sample records.',
+    layout: 'account',
+    variant: 'seller',
+    access: 'seller',
+    load: () => listOrders(),
+  },
+  {
+    path: '/dashboard/disputes',
+    title: 'Disputes',
+    description: 'Disputes list with a reply drawer and a 72-hour reply window. Sample records.',
+    layout: 'account',
+    variant: 'seller',
+    access: 'seller',
+    flag: 'reports',
+    load: () => listReports(),
+  },
+  {
+    path: '/dashboard/profile',
+    title: 'Public profile',
+    description: 'Public seller profile, badge and QR preview. Sample screen only.',
+    layout: 'account',
+    variant: 'seller',
+    access: 'seller',
+    load: async () => ({ ok: true }),
+  },
+
+  /* Admin */
+  {
+    path: '/admin',
+    title: 'Admin overview',
+    description: 'Counts overview for staff. Sample records.',
+    layout: 'admin',
+    access: 'admin',
+    flag: 'admin',
+    load: () => getAdminCounts(),
+    extra: (counts) => adminExtra(counts),
+  },
+  {
+    path: '/admin/reports',
+    title: 'Reports queue',
+    description: 'Queue of reports for review. Sample records.',
+    layout: 'admin',
+    access: 'admin',
+    flag: 'admin',
+    load: () => listReports(),
+  },
+  {
+    path: '/admin/reports/:id',
+    title: 'Report review',
+    description: 'Report details, evidence, decision panel and audit trail. Use a sample id such as r-2001.',
+    layout: 'admin',
+    access: 'admin',
+    flag: 'admin',
+    load: ({ id }) => getReport(id),
+    emptyText: 'No sample report matches that id. Try /admin/reports/r-2001.',
+  },
+  {
+    path: '/admin/sellers',
+    title: 'Verification queue',
+    description: 'Seller verification requests. Sample records.',
+    layout: 'admin',
+    access: 'admin',
+    flag: 'admin',
+    load: () => listSellers(),
+  },
+  {
+    path: '/admin/moderation',
+    title: 'Flagged posts',
+    description: 'Flagged community posts. Sample records.',
+    layout: 'admin',
+    access: 'admin',
+    flag: 'admin',
+    load: () => listPosts(),
+  },
+  {
+    path: '/admin/audit',
+    title: 'Decision log',
+    description: 'Log of staff decisions with reasons. Sample records.',
+    layout: 'admin',
+    access: 'admin',
+    flag: 'admin',
+    load: () => listReports(),
+  },
+];
+
+/** Fallback route for unknown paths. */
+export const NOT_FOUND = {
+  path: '*',
+  title: 'Page not found',
+  layout: 'marketing',
+  access: 'public',
+};
+
+const COMPILED = ROUTES.map((route) => {
+  const keys = [];
+  const source = route.path
+    .split('/')
+    .map((part) => {
+      if (part.startsWith(':')) {
+        keys.push(part.slice(1));
+        return '([^/]+)';
+      }
+      return part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    })
+    .join('/');
+  return { route, keys, regex: new RegExp(`^${source}/?$`) };
+}).sort((a, b) => b.keys.length - a.keys.length);
+
+/**
+ * Match a pathname to a route. Returns NOT_FOUND when nothing matches.
+ * @param {string} pathname
+ * @returns {{ route: Route, params: Record<string, string> }}
+ */
+export function matchRoute(pathname) {
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+  for (const { route, keys, regex } of COMPILED) {
+    const match = regex.exec(path);
+    if (match) {
+      /** @type {Record<string, string>} */
+      const params = {};
+      keys.forEach((key, i) => {
+        params[key] = decodeURIComponent(match[i + 1]);
+      });
+      return { route, params };
+    }
+  }
+  return { route: NOT_FOUND, params: {} };
+}

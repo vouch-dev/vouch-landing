@@ -17,13 +17,16 @@
   d.setAttribute('data-theme', t);
 })();
 </script>
-<link rel="stylesheet" href="/styles.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/src/styles/tokens.css">
+<link rel="stylesheet" href="/src/styles/components.css">
+<link rel="stylesheet" href="/src/styles/app.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<main id="main" class="container" style="padding: 48px 20px; max-width: 1120px;">
-  <div id="app"></div>
-</main>
+<div id="app" class="ui-root"></div>
 <script type="module" src="/src/app/main.js"></script>
 </body>
 </html>

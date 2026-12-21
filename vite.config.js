@@ -3,27 +3,56 @@ import { fileURLToPath } from 'node:url';
 
 const page = (file) => fileURLToPath(new URL(file, import.meta.url));
 
-// Serve /privacy, /terms and (in preview) /app and /_components from their HTML files
-// in dev and preview. Cloudflare Pages does the clean URLs automatically in production.
-function cleanUrls(appEnabled) {
-  const pattern = appEnabled
-    ? /^\/(privacy|terms|app)\/?$/
-    : /^\/(privacy|terms)\/?$/;
+// Dev and preview server routing:
+// - real pages: /, /privacy, /terms
+// - preview pages: /app, /_components
+// - app routes: every other extension-less path goes to app.html (the single-page app)
+// Production (VITE_ENABLE_APP unset) keeps only the real pages and the clean URLs.
+function serveRoutes(appEnabled) {
+  const realPages = new Set(['/', '/privacy', '/terms', '/privacy/', '/terms/']);
   const rewrite = (req, _res, next) => {
     const [path, query] = req.url.split('?');
     const q = query ? `?${query}` : '';
-    if (appEnabled && /^\/_components\/?$/.test(path)) {
+
+    if (!appEnabled) {
+      const match = /^\/(privacy|terms)\/?$/.exec(path);
+      if (match) req.url = `/${match[1]}.html${q}`;
+      return next();
+    }
+
+    if (/^\/_components\/?$/.test(path)) {
       req.url = `/components.html${q}`;
       return next();
     }
-    const match = pattern.exec(path);
-    if (match) {
-      req.url = `/${match[1]}.html${q}`;
+    if (/^\/app\/?$/.test(path)) {
+      req.url = `/app.html${q}`;
+      return next();
+    }
+    if (/^\/privacy\/?$/.test(path)) {
+      req.url = `/privacy.html${q}`;
+      return next();
+    }
+    if (/^\/terms\/?$/.test(path)) {
+      req.url = `/terms.html${q}`;
+      return next();
+    }
+
+    // Any other extension-less path is an app route (or the app 404 page).
+    const lastSegment = path.split('/').pop();
+    const isAsset =
+      path.startsWith('/@') ||
+      path.startsWith('/src/') ||
+      path.startsWith('/node_modules/') ||
+      path.startsWith('/assets/') ||
+      lastSegment.includes('.');
+    if (!realPages.has(path) && !isAsset) {
+      req.url = `/app.html${q}`;
+      return next();
     }
     next();
   };
   return {
-    name: 'vouch-clean-urls',
+    name: 'vouch-serve-routes',
     configureServer(server) {
       server.middlewares.use(rewrite);
     },
@@ -61,7 +90,7 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
-    plugins: [cleanUrls(appEnabled), ...(appEnabled ? [noindex()] : [])],
+    plugins: [serveRoutes(appEnabled), ...(appEnabled ? [noindex()] : [])],
     build: {
       rollupOptions: {
         input,
