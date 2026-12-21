@@ -55,6 +55,7 @@ What each value does:
 App preview pages (only when `VITE_ENABLE_APP=true`):
 
 - `/app` → `app.html`
+- `/_components` → `components.html` (hidden component showcase, dev and preview only)
 
 `robots.txt` is in `public/` and is copied to `dist/robots.txt`.
 

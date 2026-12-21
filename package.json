@@ -9,7 +9,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "node scripts/lint.mjs",
-    "check": "npm run lint && npm run build"
+    "contrast": "node scripts/contrast.mjs",
+    "check": "npm run lint && npm run contrast && npm run build"
   },
   "engines": {
     "node": "22.x"

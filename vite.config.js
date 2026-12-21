@@ -3,17 +3,22 @@ import { fileURLToPath } from 'node:url';
 
 const page = (file) => fileURLToPath(new URL(file, import.meta.url));
 
-// Serve /privacy, /terms and (in preview) /app from their HTML files in dev and preview.
-// Cloudflare Pages does this automatically in production.
+// Serve /privacy, /terms and (in preview) /app and /_components from their HTML files
+// in dev and preview. Cloudflare Pages does the clean URLs automatically in production.
 function cleanUrls(appEnabled) {
   const pattern = appEnabled
     ? /^\/(privacy|terms|app)\/?$/
     : /^\/(privacy|terms)\/?$/;
   const rewrite = (req, _res, next) => {
     const [path, query] = req.url.split('?');
+    const q = query ? `?${query}` : '';
+    if (appEnabled && /^\/_components\/?$/.test(path)) {
+      req.url = `/components.html${q}`;
+      return next();
+    }
     const match = pattern.exec(path);
     if (match) {
-      req.url = `/${match[1]}.html${query ? `?${query}` : ''}`;
+      req.url = `/${match[1]}.html${q}`;
     }
     next();
   };
@@ -52,6 +57,7 @@ export default defineConfig(({ mode }) => {
   };
   if (appEnabled) {
     input.app = page('./app.html');
+    input.components = page('./components.html');
   }
 
   return {
