@@ -1,0 +1,25 @@
+#!/bin/sh
+# Vouch pre-push hook.
+# Refuse to push on main, or to push main, unless ALLOW_MAIN=1 is set.
+# Rule: main is production. Never push to main unless the user typed
+# exactly "MERGE TO MAIN" in this session.
+
+branch=$(git branch --show-current 2>/dev/null)
+echo "pre-push: current branch is '${branch:-unknown}'"
+
+if [ "$branch" = "main" ] && [ "${ALLOW_MAIN:-}" != "1" ]; then
+  echo "pre-push: REFUSED. Pushes from main are not allowed." >&2
+  echo "pre-push: Only set ALLOW_MAIN=1 when the user typed MERGE TO MAIN." >&2
+  exit 1
+fi
+
+# Also refuse pushing any ref to main from another branch.
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ] && [ "${ALLOW_MAIN:-}" != "1" ]; then
+    echo "pre-push: REFUSED. Pushing to main is not allowed." >&2
+    echo "pre-push: Only set ALLOW_MAIN=1 when the user typed MERGE TO MAIN." >&2
+    exit 1
+  fi
+done
+
+exit 0

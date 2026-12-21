@@ -1,0 +1,17 @@
+#!/bin/sh
+# Vouch pre-commit hook.
+# Refuse to commit on main unless ALLOW_MAIN=1 is set.
+# Rule: main is production. Never commit to main unless the user typed
+# exactly "MERGE TO MAIN" in this session.
+
+branch=$(git branch --show-current 2>/dev/null)
+echo "pre-commit: current branch is '${branch:-unknown}'"
+
+if [ "$branch" = "main" ] && [ "${ALLOW_MAIN:-}" != "1" ]; then
+  echo "pre-commit: REFUSED. Commits on main are not allowed." >&2
+  echo "pre-commit: Create a branch from app (phase-N-name) or from main (LANDING HOTFIX)." >&2
+  echo "pre-commit: Only set ALLOW_MAIN=1 when the user typed MERGE TO MAIN." >&2
+  exit 1
+fi
+
+exit 0
