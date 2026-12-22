@@ -29,6 +29,8 @@ import {
   getReport,
   listFlaggedPosts,
   setReportDecision,
+  getVerification,
+  setVerificationStatus,
 } from '../lib/api.js';
 import { useSession, canAccess } from '../lib/auth.js';
 import { formatRs, formatDate, formatDateTime, timeAgo, maskUpi } from '../lib/format.js';
@@ -881,9 +883,45 @@ function renderSellerReviews(sellers, user) {
         )
       ),
       h('div', { class: 'field' }, h('label', { class: 'field__label', for: noteId }, 'Review note (shown in the audit log)'), note, errorEl),
+      h('div', { id: 'verification-host', class: 'ops-form' }),
       h('p', { class: 'drawer-note' }, 'Sample checks only. Do not upload real documents in this preview.')
     );
     drawer.open();
+    loadVerification(seller);
+
+  async function loadVerification(seller) {
+    const host = document.getElementById('verification-host');
+    if (!host) return;
+    host.replaceChildren(h('p', { class: 'ops-muted' }, 'Loading verification...'));
+    try {
+      const v = await getVerification(seller.id);
+      const statusLabel = String(v.status || 'not_started').replace(/_/g, ' ');
+      host.replaceChildren(
+        h('h3', { class: 'ops-strong' }, 'Seller verification (manual)'),
+        h('p', { class: 'ops-muted' }, `Status: ${statusLabel}`),
+        v.notes ? h('p', { class: 'ops-muted' }, `Notes: ${v.notes}`) : null,
+        h('div', { class: 'ops-actions' },
+          Button({ label: 'Schedule video call', variant: 'secondary', onClick: async () => {
+            await setVerificationStatus(seller.id, { status: 'video_call_scheduled', notes: 'Video call scheduled.', by: user ? user.displayName : 'Sample Staff One' });
+            showToast('Verification updated.', { tone: 'ok' });
+            loadVerification(seller);
+          } }),
+          Button({ label: 'Mark verified', variant: 'primary', onClick: async () => {
+            await setVerificationStatus(seller.id, { status: 'verified', notes: state.note.trim() || 'Verified by video call and payment-name match.', by: user ? user.displayName : 'Sample Staff One' });
+            showToast('Seller verified.', { tone: 'ok' });
+            loadVerification(seller);
+          } }),
+          Button({ label: 'Reject', variant: 'ghost', onClick: async () => {
+            await setVerificationStatus(seller.id, { status: 'rejected', notes: state.note.trim() || 'Rejected.', by: user ? user.displayName : 'Sample Staff One' });
+            showToast('Verification rejected.', { tone: 'neutral' });
+            loadVerification(seller);
+          } })
+        )
+      );
+    } catch (err) {
+      host.replaceChildren(h('p', { class: 'ops-muted' }, err?.message || 'Could not load verification.'));
+    }
+  }
   }
 
   function syncSave() {

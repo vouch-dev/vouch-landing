@@ -418,6 +418,76 @@ export async function matchPaymentIdentifier(sellerId, transactionRef) {
   return MOCK_PAYMENT_IDENTIFIERS.some((x) => x.sellerId === sellerId && x.valueHash === hash);
 }
 
+/* ---------- Seller verification (Phase 9.5) ---------- */
+
+const MOCK_VERIFICATIONS = [];
+
+export async function getVerification(sellerId) {
+  const sb = getSupabase();
+  if (sb) {
+    const { data, error } = await sb.from('seller_verifications').select('*').eq('seller_id', sellerId).maybeSingle();
+    if (error) throw error;
+    return data ? { id: data.id, sellerId: data.seller_id, status: data.status, notes: data.notes, scheduledAt: data.scheduled_at, verifiedAt: data.verified_at, verifiedBy: data.verified_by } : { sellerId, status: 'not_started', notes: null, scheduledAt: null, verifiedAt: null, verifiedBy: null };
+  }
+  const found = MOCK_VERIFICATIONS.find((x) => x.sellerId === sellerId);
+  return respond(found || { sellerId, status: 'not_started', notes: null, scheduledAt: null, verifiedAt: null, verifiedBy: null });
+}
+
+export async function scheduleVerification(sellerId) {
+  const sb = getSupabase();
+  const now = new Date().toISOString();
+  if (sb) {
+    const { data: existing } = await sb.from('seller_verifications').select('id').eq('seller_id', sellerId).maybeSingle();
+    if (existing) {
+      const { data, error } = await sb.from('seller_verifications').update({ status: 'video_call_scheduled', scheduled_at: now, updated_at: now }).eq('id', existing.id).select('*').single();
+      if (error) throw error;
+      return { id: data.id, sellerId: data.seller_id, status: data.status, notes: data.notes, scheduledAt: data.scheduled_at, verifiedAt: data.verified_at, verifiedBy: data.verified_by };
+    }
+    const { data, error } = await sb.from('seller_verifications').insert({ seller_id: sellerId, status: 'video_call_scheduled', scheduled_at: now }).select('*').single();
+    if (error) throw error;
+    return { id: data.id, sellerId: data.seller_id, status: data.status, notes: data.notes, scheduledAt: data.scheduled_at, verifiedAt: data.verified_at, verifiedBy: data.verified_by };
+  }
+  let found = MOCK_VERIFICATIONS.find((x) => x.sellerId === sellerId);
+  if (!found) {
+    found = { id: `v-${Date.now()}`, sellerId, status: 'video_call_scheduled', notes: null, scheduledAt: now, verifiedAt: null, verifiedBy: null };
+    MOCK_VERIFICATIONS.push(found);
+  } else {
+    found.status = 'video_call_scheduled';
+    found.scheduledAt = now;
+  }
+  return respond(found);
+}
+
+export async function setVerificationStatus(sellerId, { status, notes = null, by = null }) {
+  const sb = getSupabase();
+  const now = new Date().toISOString();
+  if (sb) {
+    const { data: existing } = await sb.from('seller_verifications').select('id').eq('seller_id', sellerId).maybeSingle();
+    const verifiedAt = status === 'verified' ? now : null;
+    const verifiedBy = status === 'verified' ? by : null;
+    if (existing) {
+      const { data, error } = await sb.from('seller_verifications').update({ status, notes, verified_at: verifiedAt, verified_by: verifiedBy, updated_at: now }).eq('id', existing.id).select('*').single();
+      if (error) throw error;
+      await sb.from('audit_log').insert({ actor_id: null, action: `verification_${status}`, target: sellerId, reason: notes || null });
+      return { id: data.id, sellerId: data.seller_id, status: data.status, notes: data.notes, scheduledAt: data.scheduled_at, verifiedAt: data.verified_at, verifiedBy: data.verified_by };
+    }
+    const { data, error } = await sb.from('seller_verifications').insert({ seller_id: sellerId, status, notes, verified_at: verifiedAt, verified_by: verifiedBy }).select('*').single();
+    if (error) throw error;
+    await sb.from('audit_log').insert({ actor_id: null, action: `verification_${status}`, target: sellerId, reason: notes || null });
+    return { id: data.id, sellerId: data.seller_id, status: data.status, notes: data.notes, scheduledAt: data.scheduled_at, verifiedAt: data.verified_at, verifiedBy: data.verified_by };
+  }
+  let found = MOCK_VERIFICATIONS.find((x) => x.sellerId === sellerId);
+  if (!found) {
+    found = { id: `v-${Date.now()}`, sellerId, status, notes, scheduledAt: null, verifiedAt: status === 'verified' ? now : null, verifiedBy: status === 'verified' ? by : null };
+    MOCK_VERIFICATIONS.push(found);
+  } else {
+    found.status = status;
+    found.notes = notes;
+    found.verifiedAt = status === 'verified' ? now : found.verifiedAt;
+  }
+  return respond(found);
+}
+
 /* ---------- Orders (seller dashboard) ---------- */
 
 /**

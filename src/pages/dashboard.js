@@ -32,6 +32,8 @@ import {
   listPaymentIdentifiers,
   addPaymentIdentifier,
   removePaymentIdentifier,
+  getVerification,
+  scheduleVerification,
 } from '../lib/api.js';
 import { useSession, canAccess } from '../lib/auth.js';
 import { formatRs, formatDate, formatDateTime, TIER_LABELS } from '../lib/format.js';
@@ -437,7 +439,34 @@ function renderOnboarding(seller, steps) {
       ],
     });
 
-    root.replaceChildren(progressCard, stepList, profileNote);
+    const verificationCard = Card({
+      title: 'Manual verification',
+      description: 'Video call and payment-name match. No documents are stored.',
+      children: [
+        h('div', { id: 'verification-status-host' }),
+        h('div', { class: 'ops-actions' },
+          Button({ label: 'Schedule video call', variant: 'secondary', onClick: async () => {
+            await scheduleVerification(seller.id);
+            showToast('Video call scheduled.', { tone: 'ok' });
+            loadVerificationStatus(seller);
+          } })
+        ),
+      ],
+    });
+
+    async function loadVerificationStatus(s) {
+      const host = document.getElementById('verification-status-host');
+      if (!host) return;
+      try {
+        const v = await getVerification(s.id);
+        host.replaceChildren(h('p', { class: 'ops-text' }, `Status: ${String(v.status).replace(/_/g, ' ')}`), v.notes ? h('p', { class: 'ops-muted' }, v.notes) : null);
+      } catch (err) {
+        host.replaceChildren(h('p', { class: 'ops-muted' }, err?.message || 'Could not load.'));
+      }
+    }
+    loadVerificationStatus(seller);
+
+    root.replaceChildren(progressCard, stepList, verificationCard, profileNote);
   }
 
   paint();
