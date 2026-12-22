@@ -5,6 +5,7 @@
 import { getSeller, getConfirmation, getConfirmationByToken } from '../lib/api.js';
 import { signinExtra, joinExtra, confirmExtra, checkEmailExtra } from '../pages/extras.js';
 import { renderLookupPage } from '../pages/lookup.js';
+import { renderReportPage } from '../pages/report.js';
 import { renderSellerPage } from '../pages/seller.js';
 import { renderCommunityPage } from '../pages/community.js';
 import { renderThreadPage } from '../pages/thread.js';
@@ -104,10 +105,10 @@ export const ROUTES = [
   {
     path: '/seller/:handle/report',
     title: 'Report a seller',
-    description: 'Report stepper: payment, what happened, evidence, review. Nothing is submitted.',
+    description: 'Report a seller with payment proof and evidence.',
     layout: 'app',
     access: 'signed_in',
-    load: ({ handle }) => getSeller(handle),
+    render: (params) => renderReportPage(params),
   },
   {
     path: '/community',

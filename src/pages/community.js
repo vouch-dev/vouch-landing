@@ -243,7 +243,8 @@ export function renderCommunityPage() {
     const q = state.sellerQuery.trim().toLowerCase().replace(/^@/, '');
     if (q) {
       const handle = post.seller ? post.seller.handle.toLowerCase() : '';
-      if (!handle.includes(q)) return false;
+      const text = `${post.body || ''} ${post.author?.displayName || ''}`.toLowerCase();
+      if (!handle.includes(q) && !text.includes(q)) return false;
     }
     return true;
   }

@@ -9,6 +9,8 @@ import { Badge } from '../ui/Badge.js';
 import { showToast } from '../ui/Toast.js';
 import { timeAgo, TIER_LABELS } from '../../lib/format.js';
 import { getHelpfulState, toggleHelpful, getExtraReplies } from '../../lib/communityStore.js';
+import { reportPost } from '../../lib/api.js';
+import { getCurrentUser } from '../../lib/auth.js';
 
 const TYPE_LABELS = { question: 'Question', experience: 'Experience', warning: 'Warning' };
 
@@ -153,9 +155,21 @@ export function PostCard({ post, compact = false, expandedDefault = false }) {
         class: 'post-menu__item',
         type: 'button',
         role: 'menuitem',
-        onClick: () => {
+        onClick: async () => {
           closeMenu();
-          showToast('Reports are not live yet. Sample only.', { tone: 'neutral' });
+          const user = getCurrentUser();
+          if (!user) {
+            showToast('Sign in to report a post.', { tone: 'neutral' });
+            return;
+          }
+          const reason = window.prompt('Reason for reporting this post:');
+          if (!reason) return;
+          try {
+            await reportPost(post.id, user.id, reason);
+            showToast('Post reported. It will be reviewed.', { tone: 'ok' });
+          } catch (err) {
+            showToast(err?.message || 'Could not report post.', { tone: 'danger' });
+          }
         },
       },
       'Report post'

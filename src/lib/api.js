@@ -669,7 +669,7 @@ export async function markTrackingChecked(confirmationId, by = null) {
 
 /* ---------- Phase 8: reports and audit ---------- */
 
-export async function createReport({ sellerId, reporterId, transactionRef, amount = null, description = '' }) {
+export async function createReport({ sellerId, reporterId, transactionRef, amount = null, happenedAt = null, description = '' }) {
   if (!transactionRef || !String(transactionRef).trim()) {
     throw new Error('Transaction ID is required.');
   }
@@ -683,6 +683,7 @@ export async function createReport({ sellerId, reporterId, transactionRef, amoun
       status: 'awaiting_reply',
       transactionRef: String(transactionRef).trim(),
       amount,
+      happenedAt,
       description,
       replyDueAt,
       createdAt: new Date().toISOString(),
@@ -695,6 +696,7 @@ export async function createReport({ sellerId, reporterId, transactionRef, amoun
       reporter_id: reporterId,
       transaction_ref: String(transactionRef).trim(),
       amount,
+      happened_at: happenedAt,
       description,
       status: 'awaiting_reply',
       reply_due_at: replyDueAt,
@@ -763,6 +765,54 @@ export async function listAudit() {
     reason: row.reason,
     at: row.created_at,
   }));
+}
+
+/* ---------- Report evidence and checks (Phase 9.5) ---------- */
+
+export async function countReportsByReporterToday(reporterId) {
+  const sb = getSupabase();
+  if (!sb) return 0;
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  const { count, error } = await sb.from('reports').select('id', { count: 'exact', head: true }).eq('reporter_id', reporterId).gte('created_at', start.toISOString());
+  if (error) throw error;
+  return count || 0;
+}
+
+export async function hasDuplicateReport(sellerId, transactionRef) {
+  const sb = getSupabase();
+  if (!sb) return false;
+  const { data, error } = await sb.from('reports').select('id').eq('seller_id', sellerId).eq('transaction_ref', String(transactionRef).trim()).limit(1);
+  if (error) throw error;
+  return (data || []).length > 0;
+}
+
+export async function uploadEvidence(reportId, file) {
+  const sb = getSupabase();
+  if (!sb) return { id: `ev-${Date.now()}`, reportId, fileName: file.name, storagePath: `mock/${file.name}`, createdAt: new Date().toISOString() };
+  const safeName = `${Date.now()}-${Math.random().toString(36).slice(2)}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+  const path = `${reportId}/${safeName}`;
+  const { error: uploadError } = await sb.storage.from('evidence').upload(path, file, { contentType: file.type });
+  if (uploadError) throw uploadError;
+  const { data, error } = await sb.from('report_evidence').insert({ report_id: reportId, storage_path: path, file_name: file.name, mime_type: file.type, size_bytes: file.size }).select('*').single();
+  if (error) throw error;
+  return { id: data.id, reportId: data.report_id, fileName: data.file_name, storagePath: data.storage_path, createdAt: data.created_at };
+}
+
+export async function listEvidence(reportId) {
+  const sb = getSupabase();
+  if (!sb) return [];
+  const { data, error } = await sb.from('report_evidence').select('*').eq('report_id', reportId);
+  if (error) throw error;
+  return (data || []).map((row) => ({ id: row.id, reportId: row.report_id, fileName: row.file_name, storagePath: row.storage_path, mimeType: row.mime_type, sizeBytes: row.size_bytes, createdAt: row.created_at }));
+}
+
+export async function getEvidenceSignedUrl(storagePath, expiresIn = 60) {
+  const sb = getSupabase();
+  if (!sb) return null;
+  const { data, error } = await sb.storage.from('evidence').createSignedUrl(storagePath, expiresIn);
+  if (error) throw error;
+  return data?.signedUrl || null;
 }
 
 /* ---------- Phase 9: community ---------- */
