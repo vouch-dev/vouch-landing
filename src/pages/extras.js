@@ -11,6 +11,7 @@ import { TierBadge } from '../components/ui/TierBadge.js';
 import { StatCard } from '../components/ui/StatCard.js';
 import { formatRs, timeAgo } from '../lib/format.js';
 import { signInWithMagicLink } from '../lib/auth.js';
+import { submitConfirmation } from '../lib/api.js';
 
 function note(text) {
   return h('p', { class: 'stub-note' }, text);
@@ -143,13 +144,18 @@ export function joinExtra() {
   );
 }
 
-/** Confirm stub: three delivery choices and a submit button that does nothing. */
+/** Confirm delivery: three choices, single-use submit. */
 export function confirmExtra(confirmation) {
   if (!confirmation) return null;
+  const expired = confirmation.expiresAt && new Date(confirmation.expiresAt) < new Date();
+  const alreadyDone = confirmation.status && confirmation.status !== 'pending';
   return h(
     'div',
     { class: 'stub-extra' },
     h('p', { class: 'stub-order' }, `${confirmation.orderRef} · ${formatRs(confirmation.amount)} · ${timeAgo(confirmation.createdAt)} ago`),
+    confirmation.courier ? h('p', { class: 'stub-note' }, `Courier: ${confirmation.courier}`) : null,
+    expired ? h('p', { class: 'stub-note' }, 'This confirmation link has expired.') : null,
+    alreadyDone ? h('p', { class: 'stub-note' }, `Already submitted: ${confirmation.status}.`) : null,
     h(
       'div',
       { class: 'demo-col' },
@@ -157,8 +163,20 @@ export function confirmExtra(confirmation) {
       RadioCard({ id: 'confirm-missing', name: 'confirm-choice', value: 'missing', title: 'Not received' }),
       RadioCard({ id: 'confirm-issue', name: 'confirm-choice', value: 'issue', title: 'Received with a problem' })
     ),
-    Button({ label: 'Submit' }),
-    note('Sample only. Nothing is saved.')
+    Button({
+      label: 'Submit',
+      disabled: expired || alreadyDone,
+      onClick: async () => {
+        const choice = document.querySelector('input[name="confirm-choice"]:checked')?.value || 'ok';
+        const result = await submitConfirmation(confirmation.token, choice);
+        if (result?.ok) {
+          window.alert(result.status === 'confirmed' ? 'Thank you. Delivery confirmed.' : 'Thank you. A dispute has been opened.');
+        } else {
+          window.alert('This confirmation was already submitted or has expired.');
+        }
+      },
+    }),
+    note('One confirmation per order. A negative answer opens a dispute.')
   );
 }
 

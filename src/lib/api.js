@@ -178,6 +178,25 @@ export async function getPost(id) {
 
 /** @returns {Promise<import('./types.js').Confirmation[]>} */
 export async function listConfirmations() {
+  const sb = getSupabase();
+  if (sb) {
+    const { data, error } = await sb.from('confirmations').select('*').order('created_at', { ascending: false });
+    if (error) throw error;
+    return (data || []).map((row) => ({
+      id: row.id,
+      token: row.token,
+      sellerId: row.seller_id,
+      buyerId: row.buyer_id,
+      orderRef: row.order_ref,
+      amount: Number(row.amount),
+      trackingRef: row.tracking_ref,
+      courier: row.courier,
+      status: row.status,
+      createdAt: row.created_at,
+      expiresAt: row.expires_at,
+      trackingChecked: row.tracking_checked,
+    }));
+  }
   return respond(CONFIRMATIONS);
 }
 
@@ -540,15 +559,16 @@ export async function getAdminCounts() {
 
 /* ---------- Phase 8: confirmations ---------- */
 
-export async function createConfirmation({ sellerId, orderRef, amount, buyerId = null }) {
+export async function createConfirmation({ sellerId, orderRef, amount, buyerId = null, courier = null, buyerContact = null, trackingRef = null, expiresInHours = 168 }) {
   const sb = getSupabase();
+  const expiresAt = new Date(Date.now() + expiresInHours * 60 * 60 * 1000).toISOString();
   if (!sb) {
     const id = `c-${Date.now()}`;
-    return respond({ id, token: id, sellerId, orderRef, amount, buyerId, status: 'pending', createdAt: new Date().toISOString() });
+    return respond({ id, token: id, sellerId, orderRef, amount, buyerId, courier, buyerContact, status: 'pending', createdAt: new Date().toISOString(), expiresAt });
   }
   const { data, error } = await sb
     .from('confirmations')
-    .insert({ seller_id: sellerId, buyer_id: buyerId, order_ref: orderRef, amount, status: 'pending' })
+    .insert({ seller_id: sellerId, buyer_id: buyerId, order_ref: orderRef, amount, courier, buyer_contact: buyerContact, tracking_ref: trackingRef, status: 'pending', expires_at: expiresAt, invited: true })
     .select('*')
     .single();
   if (error) throw error;
@@ -556,17 +576,22 @@ export async function createConfirmation({ sellerId, orderRef, amount, buyerId =
     id: data.id,
     token: data.token,
     sellerId: data.seller_id,
+    buyerId: data.buyer_id,
     orderRef: data.order_ref,
     amount: Number(data.amount),
+    courier: data.courier,
+    buyerContact: data.buyer_contact,
     status: data.status,
     createdAt: data.created_at,
+    expiresAt: data.expires_at,
   };
 }
 
 export async function getConfirmationByToken(token) {
   const sb = getSupabase();
   if (!sb) {
-    return respond(null);
+    const found = CONFIRMATIONS.find((c) => c.id === token || c.token === token) || CONFIRMATIONS[0] || null;
+    return respond(found);
   }
   const { data, error } = await sb.from('confirmations').select('*').eq('token', token).maybeSingle();
   if (error) throw error;
@@ -579,27 +604,67 @@ export async function getConfirmationByToken(token) {
     orderRef: data.order_ref,
     amount: Number(data.amount),
     trackingRef: data.tracking_ref,
+    courier: data.courier,
+    buyerContact: data.buyer_contact,
     status: data.status,
     createdAt: data.created_at,
+    expiresAt: data.expires_at,
+    invited: data.invited,
   };
 }
 
 export async function submitConfirmation(token, status) {
   const sb = getSupabase();
+  const normalized = String(status || '').toLowerCase();
+  const nextStatus = normalized === 'received' || normalized === 'ok' || normalized === 'confirmed' ? 'confirmed' : 'issue';
   if (!sb) {
-    return respond({ token, status, ok: true });
+    return respond({ token, status: nextStatus, ok: true });
+  }
+  const { data: existing, error: fetchError } = await sb.from('confirmations').select('*').eq('token', token).maybeSingle();
+  if (fetchError) throw fetchError;
+  if (!existing || existing.status !== 'pending') {
+    return { token, status: 'already_submitted', ok: false };
+  }
+  if (existing.expires_at && new Date(existing.expires_at) < new Date()) {
+    return { token, status: 'expired', ok: false };
   }
   const { data, error } = await sb
     .from('confirmations')
-    .update({ status })
+    .update({ status: nextStatus })
     .eq('token', token)
     .eq('status', 'pending')
     .select('*')
     .maybeSingle();
   if (error) throw error;
+  if (!data) return { token, status: 'already_submitted', ok: false };
+  if (nextStatus === 'issue') {
+    try {
+      await sb.from('reports').insert({
+        seller_id: data.seller_id,
+        reporter_id: null,
+        transaction_ref: data.tracking_ref || data.order_ref,
+        amount: data.amount,
+        description: `Confirmation answer: ${normalized || 'problem'}.`,
+        status: 'awaiting_reply',
+        reply_due_at: new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString(),
+      });
+    } catch {
+      // Best effort: the confirmation is still recorded.
+    }
+  }
   return data
     ? { token: data.token, status: data.status, ok: true }
     : { token, status: 'already_submitted', ok: false };
+}
+
+/* ---------- Confirmation tracking check (Phase 9.5) ---------- */
+
+export async function markTrackingChecked(confirmationId, by = null) {
+  const sb = getSupabase();
+  if (!sb) return respond({ confirmationId, trackingChecked: true });
+  const { data, error } = await sb.from('confirmations').update({ tracking_checked: true, tracking_checked_by: by, tracking_checked_at: new Date().toISOString() }).eq('id', confirmationId).select('*').single();
+  if (error) throw error;
+  return { confirmationId: data.id, trackingChecked: data.tracking_checked, checkedAt: data.tracking_checked_at };
 }
 
 /* ---------- Phase 8: reports and audit ---------- */

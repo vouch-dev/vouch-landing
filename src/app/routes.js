@@ -2,7 +2,7 @@
 // are separate static pages and are not part of this app router.
 // Access and feature flags follow FRAMEWORK.md sections 2 and 7.
 
-import { getSeller, getConfirmation } from '../lib/api.js';
+import { getSeller, getConfirmation, getConfirmationByToken } from '../lib/api.js';
 import { signinExtra, joinExtra, confirmExtra, checkEmailExtra } from '../pages/extras.js';
 import { renderLookupPage } from '../pages/lookup.js';
 import { renderSellerPage } from '../pages/seller.js';
@@ -165,7 +165,7 @@ export const ROUTES = [
     layout: 'minimal',
     access: 'public',
     flag: 'confirmations',
-    load: () => getConfirmation('c-1001'),
+    load: ({ token }) => getConfirmationByToken(token),
     extra: (confirmation) => confirmExtra(confirmation),
   },
 

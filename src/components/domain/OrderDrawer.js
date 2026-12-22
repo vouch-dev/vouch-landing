@@ -11,6 +11,7 @@ import { Select } from '../ui/Select.js';
 import { Button } from '../ui/Button.js';
 import { maskPhone, formatRs } from '../../lib/format.js';
 import { newOpsId } from '../../lib/opsStore.js';
+import { createConfirmation } from '../../lib/api.js';
 
 /** Mask a buyer contact for table display. */
 export function maskContact(value) {
@@ -117,7 +118,7 @@ export function OrderDrawer({ sellerId, onAdd }) {
     return ok;
   }
 
-  function submit() {
+  async function submit() {
     if (!validate()) return;
     const order = {
       id: newOpsId('o-local'),
@@ -132,6 +133,20 @@ export function OrderDrawer({ sellerId, onAdd }) {
       local: true,
     };
     onAdd(order);
+    try {
+      const confirmation = await createConfirmation({
+        sellerId,
+        orderRef: order.orderRef,
+        amount: order.amount,
+        courier: order.courier,
+        buyerContact: contactInput.value.trim(),
+        trackingRef: order.trackingRef,
+      });
+      const link = `${window.location.origin}/confirm/${confirmation.token}`;
+      window.alert(`Confirmation link (single use):\n${link}\n\nShare it with the buyer. It expires in 7 days.`);
+    } catch (err) {
+      window.alert(err?.message || 'Order saved locally; confirmation link could not be created.');
+    }
     reset();
     drawer.close();
   }

@@ -31,6 +31,8 @@ import {
   setReportDecision,
   getVerification,
   setVerificationStatus,
+  listConfirmations,
+  markTrackingChecked,
 } from '../lib/api.js';
 import { useSession, canAccess } from '../lib/auth.js';
 import { formatRs, formatDate, formatDateTime, timeAgo, maskUpi } from '../lib/format.js';
@@ -95,13 +97,14 @@ export function renderAdminOverviewPage() {
         );
         return;
       }
-      const [counts, reports, audit, sellers] = await Promise.all([
+      const [counts, reports, audit, sellers, confirmations] = await Promise.all([
         getAdminCounts(),
         listReports(),
         listAudit(),
         listSellers(),
+        listConfirmations(),
       ]);
-      page.replaceChildren(head(), renderAdminOverview({ counts, reports, audit, sellers }));
+      page.replaceChildren(head(), renderAdminOverview({ counts, reports, audit, sellers, confirmations }));
     } catch {
       page.replaceChildren(head(), errorState(() => load()));
     }
@@ -111,7 +114,7 @@ export function renderAdminOverviewPage() {
   return page;
 }
 
-function renderAdminOverview({ counts, reports, audit, sellers }) {
+function renderAdminOverview({ counts, reports, audit, sellers, confirmations }) {
   const open = reports
     .map((r) => ({ ...r, effectiveStatus: effectiveStatus(r, getDecision(r.id)) }))
     .filter((r) => !CLOSED.includes(r.effectiveStatus))
@@ -129,6 +132,31 @@ function renderAdminOverview({ counts, reports, audit, sellers }) {
   );
 
   const main = [
+    Card({
+      title: 'Tracking checks',
+      description: 'Mark a tracking number as checked by hand.',
+      children: h(
+        'div',
+        { class: 'ops-form' },
+        ...((confirmations || []).length
+          ? (confirmations || []).map((c) =>
+              h('div', { class: 'ops-row' },
+                h('span', {}, `${c.orderRef} · ${c.trackingRef || 'no tracking'} · ${c.trackingChecked ? 'checked' : 'unchecked'}`),
+                Button({
+                  label: c.trackingChecked ? 'Checked' : 'Mark checked',
+                  variant: 'secondary',
+                  size: 'sm',
+                  disabled: Boolean(c.trackingChecked),
+                  onClick: async () => {
+                    await markTrackingChecked(c.id, null);
+                    showToast('Tracking marked as checked.', { tone: 'ok' });
+                  },
+                })
+              )
+            )
+          : [h('p', { class: 'ops-muted' }, 'No confirmations yet.')])
+      ),
+    }),
     Card({
       title: 'Reports needing attention',
       description: 'Oldest reply deadlines first. Sample reports only.',
