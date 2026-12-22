@@ -53,13 +53,18 @@ async function loadProfile(supabaseUser) {
     cachedUser = null;
     return;
   }
+  const metadata = supabaseUser.user_metadata || {};
   let role = 'buyer';
+  if (metadata.role && ROLES.includes(metadata.role) && metadata.role !== 'visitor' && metadata.role !== 'admin') {
+    role = metadata.role;
+  }
   try {
     const pending = localStorage.getItem(PENDING_ROLE_KEY);
     if (pending && ROLES.includes(pending) && pending !== 'visitor' && pending !== 'admin') role = pending;
   } catch {
     // ignore
   }
+  const consentedAt = metadata.consented_at || null;
   try {
     const { data: profile } = await sb
       .from('profiles')
@@ -67,6 +72,9 @@ async function loadProfile(supabaseUser) {
       .eq('id', supabaseUser.id)
       .maybeSingle();
     if (profile) {
+      if (consentedAt && !profile.consented_at) {
+        await sb.from('profiles').update({ consented_at: consentedAt }).eq('id', profile.id);
+      }
       cachedUser = {
         id: profile.id,
         email: profile.email || supabaseUser.email,
@@ -80,6 +88,7 @@ async function loadProfile(supabaseUser) {
       email: supabaseUser.email,
       role,
       display_name: supabaseUser.email,
+      consented_at: consentedAt,
     };
     await sb.from('profiles').insert(newProfile);
     cachedUser = {
@@ -155,19 +164,43 @@ export function onRoleChange(listener) {
   return () => window.removeEventListener(CHANGE_EVENT, handler);
 }
 
-export async function signInWithMagicLink(email, role = 'buyer') {
+export async function signInWithMagicLink(email, role = 'buyer', consented = false) {
   const sb = getSupabase();
   if (!sb) return { error: new Error('Supabase is not configured.') };
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  if (!cleanEmail) return { error: new Error('Email is required.') };
+
+  // Pilot allowlist: only invited emails may sign in.
+  const { data: invite, error: inviteError } = await sb
+    .from('invites')
+    .select('role, used_at')
+    .eq('email', cleanEmail)
+    .maybeSingle();
+  if (inviteError) return { error: inviteError };
+  if (!invite) {
+    return { error: new Error('This email is not on the pilot invite list.') };
+  }
+  const inviteRole = invite.role && ROLES.includes(invite.role) ? invite.role : role;
+
   try {
-    localStorage.setItem(PENDING_ROLE_KEY, role);
+    localStorage.setItem(PENDING_ROLE_KEY, inviteRole);
   } catch {
     // ignore
   }
   const redirectTo = `${window.location.origin}/`;
   const { error } = await sb.auth.signInWithOtp({
-    email,
-    options: { emailRedirectTo: redirectTo },
+    email: cleanEmail,
+    options: {
+      emailRedirectTo: redirectTo,
+      data: {
+        role: inviteRole,
+        consented_at: consented ? new Date().toISOString() : null,
+      },
+    },
   });
+  if (!error && !invite.used_at) {
+    await sb.from('invites').update({ used_at: new Date().toISOString() }).eq('email', cleanEmail);
+  }
   return { error: error || null };
 }
 

@@ -87,7 +87,7 @@ export function signinExtra() {
       onSubmit: async (event) => {
         event.preventDefault();
         const email = document.getElementById(id)?.value || '';
-        const { error } = await signInWithMagicLink(email, 'buyer');
+        const { error } = await signInWithMagicLink(email, 'buyer', false);
         if (error) {
           window.alert(error.message);
           return;
@@ -112,7 +112,12 @@ export function joinExtra() {
         event.preventDefault();
         const role = document.querySelector('input[name="join-role"]:checked')?.value || 'buyer';
         const email = document.getElementById(emailId)?.value || '';
-        const { error } = await signInWithMagicLink(email, role);
+        const consent = document.getElementById('join-consent')?.checked;
+        if (!consent) {
+          window.alert('Please agree to the privacy notice and terms.');
+          return;
+        }
+        const { error } = await signInWithMagicLink(email, role, true);
         if (error) {
           window.alert(error.message);
           return;
@@ -127,6 +132,12 @@ export function joinExtra() {
       RadioCard({ id: 'join-seller', name: 'join-role', value: 'seller', title: 'Seller', description: 'I want to build a public record.' })
     ),
     FormField({ id: emailId, label: 'Email', hint: 'We send a sign-in link.', children: Input({ id: emailId, type: 'email', placeholder: 'you@example.com', label: 'Email' }) }),
+    h(
+      'label',
+      { class: 'field__hint', style: { display: 'flex', gap: '8px', alignItems: 'center' } },
+      h('input', { type: 'checkbox', id: 'join-consent', required: true }),
+      h('span', {}, 'I agree to the ', h('a', { href: '/privacy', 'data-link': '' }, 'privacy notice'), ' and ', h('a', { href: '/terms', 'data-link': '' }, 'terms'))
+    ),
     Button({ label: 'Continue', type: 'submit' }),
     note('Uses Supabase magic-link auth when configured; otherwise nothing is sent.')
   );
@@ -161,5 +172,15 @@ export function adminExtra(counts) {
     StatCard({ label: 'Open reports', value: String(counts.openReports), hint: 'Sample records', tone: counts.openReports ? 'danger' : 'ok' }),
     StatCard({ label: 'Posts', value: String(counts.posts), hint: 'Sample records' }),
     StatCard({ label: 'Confirmations', value: String(counts.confirmations), hint: 'Sample records' })
+  );
+}
+
+export function checkEmailExtra() {
+  return h(
+    'div',
+    { class: 'stub-extra' },
+    h('p', { class: 'stub-note' }, 'We sent a sign-in link to your email. Open it on this device to finish signing in.'),
+    h('p', { class: 'stub-note' }, 'If nothing arrives in a few minutes, check spam or request a new link.'),
+    h('a', { class: 'btn btn--ghost btn--sm', href: '/signin', 'data-link': '' }, 'Send another link')
   );
 }

@@ -3,7 +3,7 @@
 // Access and feature flags follow FRAMEWORK.md sections 2 and 7.
 
 import { getSeller, getConfirmation } from '../lib/api.js';
-import { signinExtra, joinExtra, confirmExtra } from '../pages/extras.js';
+import { signinExtra, joinExtra, confirmExtra, checkEmailExtra } from '../pages/extras.js';
 import { renderLookupPage } from '../pages/lookup.js';
 import { renderSellerPage } from '../pages/seller.js';
 import { renderCommunityPage } from '../pages/community.js';
@@ -141,10 +141,11 @@ export const ROUTES = [
   {
     path: '/signin/check-email',
     title: 'Check your inbox',
-    description: 'We would send a sign-in link to your email. Sample screen only.',
+    description: 'We sent a sign-in link to your email.',
     layout: 'auth',
     access: 'public',
     load: async () => ({ ok: true }),
+    extra: () => checkEmailExtra(),
   },
   {
     path: '/join',
