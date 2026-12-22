@@ -10,6 +10,7 @@ import { RadioCard } from '../components/ui/RadioCard.js';
 import { TierBadge } from '../components/ui/TierBadge.js';
 import { StatCard } from '../components/ui/StatCard.js';
 import { formatRs, timeAgo } from '../lib/format.js';
+import { signInWithMagicLink } from '../lib/auth.js';
 
 function note(text) {
   return h('p', { class: 'stub-note' }, text);
@@ -76,34 +77,58 @@ export function communityExtra(posts = []) {
   );
 }
 
-/** Sign in stub: email field and a button that does nothing. */
+/** Sign in: send a magic link when Supabase is configured. */
 export function signinExtra() {
   const id = 'signin-email';
   return h(
     'form',
     {
       class: 'stub-extra',
-      onSubmit: (event) => event.preventDefault(),
+      onSubmit: async (event) => {
+        event.preventDefault();
+        const email = document.getElementById(id)?.value || '';
+        const { error } = await signInWithMagicLink(email, 'buyer');
+        if (error) {
+          window.alert(error.message);
+          return;
+        }
+        window.location.href = '/signin/check-email';
+      },
     },
-    FormField({ id, label: 'Email', hint: 'No password. We would send a sign-in link.', children: Input({ id, type: 'email', placeholder: 'you@example.test', label: 'Email' }) }),
+    FormField({ id, label: 'Email', hint: 'No password. We send a sign-in link.', children: Input({ id, type: 'email', placeholder: 'you@example.com', label: 'Email' }) }),
     Button({ label: 'Send magic link', type: 'submit' }),
-    note('Sample only. No email is sent.')
+    note('Uses Supabase magic-link auth when configured; otherwise nothing is sent.')
   );
 }
 
-/** Join stub: choose Buyer or Seller. */
+/** Join: choose a role and send a magic link. */
 export function joinExtra() {
+  const emailId = 'join-email';
   return h(
-    'div',
-    { class: 'stub-extra' },
+    'form',
+    {
+      class: 'stub-extra',
+      onSubmit: async (event) => {
+        event.preventDefault();
+        const role = document.querySelector('input[name="join-role"]:checked')?.value || 'buyer';
+        const email = document.getElementById(emailId)?.value || '';
+        const { error } = await signInWithMagicLink(email, role);
+        if (error) {
+          window.alert(error.message);
+          return;
+        }
+        window.location.href = '/signin/check-email';
+      },
+    },
     h(
       'div',
       { class: 'demo-grid-2' },
       RadioCard({ id: 'join-buyer', name: 'join-role', value: 'buyer', title: 'Buyer', description: 'I want to check sellers before I pay.', checked: true }),
       RadioCard({ id: 'join-seller', name: 'join-role', value: 'seller', title: 'Seller', description: 'I want to build a public record.' })
     ),
-    Button({ label: 'Continue' }),
-    note('Sample only. Nothing is saved.')
+    FormField({ id: emailId, label: 'Email', hint: 'We send a sign-in link.', children: Input({ id: emailId, type: 'email', placeholder: 'you@example.com', label: 'Email' }) }),
+    Button({ label: 'Continue', type: 'submit' }),
+    note('Uses Supabase magic-link auth when configured; otherwise nothing is sent.')
   );
 }
 

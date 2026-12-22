@@ -12,6 +12,7 @@ import { DELIVERIES } from '../mock/deliveries.js';
 import { FLAGGED_POSTS } from '../mock/flagged.js';
 import { AUDIT_LOG } from '../mock/audit.js';
 import { ONBOARDING_STEPS } from '../mock/onboarding.js';
+import { getSupabase } from './supabase.js';
 
 /** Fake network delay in milliseconds. */
 const DELAY_MS = 320;
@@ -31,6 +32,23 @@ async function respond(value) {
   return clone(value);
 }
 
+/* Map a Supabase seller row to the app Seller type. */
+function mapSeller(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    handle: row.handle,
+    category: row.category,
+    tier: row.tier,
+    confirmedDeliveries: row.confirmed_deliveries ?? 0,
+    independentShare: Number(row.independent_share ?? 0),
+    disputeRate: Number(row.dispute_rate ?? 0),
+    openDisputes: row.open_disputes ?? 0,
+    activeSince: row.active_since,
+    status: row.status,
+  };
+}
+
 /* ---------- Sellers ---------- */
 
 /**
@@ -39,7 +57,15 @@ async function respond(value) {
  * @returns {Promise<import('./types.js').Seller[]>}
  */
 export async function searchSellers(query = '') {
+  const sb = getSupabase();
   const q = String(query).trim().toLowerCase().replace(/^@/, '');
+  if (sb) {
+    let request = sb.from('sellers').select('*').order('handle', { ascending: true });
+    if (q) request = request.or(`handle.ilike.%${q}%,category.ilike.%${q}%`);
+    const { data, error } = await request;
+    if (error) throw error;
+    return (data || []).map(mapSeller);
+  }
   const found = q
     ? SELLERS.filter((s) => s.handle.toLowerCase().includes(q) || s.category.toLowerCase().includes(q))
     : SELLERS;
@@ -52,13 +78,25 @@ export async function searchSellers(query = '') {
  * @returns {Promise<import('./types.js').Seller | null>}
  */
 export async function getSeller(handle) {
+  const sb = getSupabase();
   const q = String(handle).trim().toLowerCase().replace(/^@/, '');
+  if (sb) {
+    const { data, error } = await sb.from('sellers').select('*').ilike('handle', q).maybeSingle();
+    if (error) throw error;
+    return mapSeller(data);
+  }
   const seller = SELLERS.find((s) => s.handle.toLowerCase() === q) || null;
   return respond(seller);
 }
 
 /** @returns {Promise<import('./types.js').Seller[]>} */
 export async function listSellers() {
+  const sb = getSupabase();
+  if (sb) {
+    const { data, error } = await sb.from('sellers').select('*').order('handle', { ascending: true });
+    if (error) throw error;
+    return (data || []).map(mapSeller);
+  }
   return respond(SELLERS);
 }
 
@@ -133,6 +171,24 @@ export async function listReports(sellerId) {
  * @returns {Promise<import('./types.js').Delivery[]>}
  */
 export async function listDeliveries(sellerId) {
+  const sb = getSupabase();
+  if (sb) {
+    const { data, error } = await sb
+      .from('confirmations')
+      .select('id, order_ref, amount, created_at, buyer_id')
+      .eq('seller_id', sellerId)
+      .eq('status', 'confirmed')
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    return (data || []).map((row) => ({
+      id: row.id,
+      sellerId,
+      orderRef: row.order_ref,
+      buyerMasked: 'buyer',
+      amount: Number(row.amount),
+      confirmedAt: row.created_at,
+    }));
+  }
   const found = DELIVERIES.filter((d) => d.sellerId === sellerId).sort((a, b) =>
     b.confirmedAt.localeCompare(a.confirmedAt)
   );
@@ -146,7 +202,64 @@ export async function listDeliveries(sellerId) {
  * @returns {Promise<{ seller: import('./types.js').Seller, deliveries: import('./types.js').Delivery[], posts: (import('./types.js').Post & { author?: import('./types.js').User })[], confirmations: import('./types.js').Confirmation[] } | null>}
  */
 export async function getSellerProfile(handle) {
+  const sb = getSupabase();
   const q = String(handle).trim().toLowerCase().replace(/^@/, '');
+  if (sb) {
+    const { data: sellerRow, error: sellerError } = await sb
+      .from('sellers')
+      .select('*')
+      .ilike('handle', q)
+      .maybeSingle();
+    if (sellerError) throw sellerError;
+    if (!sellerRow) return null;
+    const seller = mapSeller(sellerRow);
+    const { data: confirmationRows } = await sb
+      .from('confirmations')
+      .select('*')
+      .eq('seller_id', seller.id)
+      .eq('status', 'confirmed')
+      .order('created_at', { ascending: false });
+    const deliveries = (confirmationRows || []).map((row) => ({
+      id: row.id,
+      sellerId: seller.id,
+      orderRef: row.order_ref,
+      buyerMasked: 'buyer',
+      amount: Number(row.amount),
+      confirmedAt: row.created_at,
+    }));
+    const { data: postRows } = await sb
+      .from('posts')
+      .select('*')
+      .eq('seller_id', seller.id)
+      .order('created_at', { ascending: false });
+    const posts = (postRows || []).map((row) => ({
+      id: row.id,
+      authorId: row.author_id,
+      sellerId: row.seller_id,
+      lane: row.lane,
+      category: row.category,
+      type: row.type,
+      body: row.body,
+      createdAt: row.created_at,
+      helpful: row.helpful,
+      replies: [],
+      seller,
+    }));
+    const { data: confirmationAll } = await sb
+      .from('confirmations')
+      .select('*')
+      .eq('seller_id', seller.id);
+    const confirmations = (confirmationAll || []).map((row) => ({
+      id: row.id,
+      sellerId: row.seller_id,
+      orderRef: row.order_ref,
+      amount: Number(row.amount),
+      trackingRef: row.tracking_ref,
+      status: row.status,
+      createdAt: row.created_at,
+    }));
+    return { seller, deliveries, posts, confirmations };
+  }
   const seller = SELLERS.find((s) => s.handle.toLowerCase() === q) || null;
   if (!seller) return respond(null);
   const posts = POSTS.filter((p) => p.sellerId === seller.id)

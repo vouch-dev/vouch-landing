@@ -2,5 +2,6 @@
 // Phase 2: router, six layouts, route stubs, mock state and dev tools.
 
 import { startRouter } from './router.js';
+import { initAuth } from '../lib/auth.js';
 
-startRouter(document.getElementById('app'));
+initAuth().then(() => startRouter(document.getElementById('app')));

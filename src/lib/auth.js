@@ -1,18 +1,25 @@
-// Auth stub. No real sign-in. useSession() returns the current dev user,
-// picked by the DevRoleSwitcher (visitor, buyer, seller, admin).
-// A real auth provider replaces the internals later.
+// Auth. Uses Supabase magic-link auth when VITE_SUPABASE_URL and
+// VITE_SUPABASE_ANON_KEY are set. Falls back to the dev role switcher
+// otherwise, so the preview still works without a backend.
 
+import { getSupabase } from './supabase.js';
 import { USERS } from '../mock/users.js';
-
-/** @typedef {import('./types.js').Role} Role */
-/** @typedef {import('./types.js').User} User */
 
 const STORAGE_KEY = 'vouch-dev-role';
 const ROLES = ['visitor', 'buyer', 'seller', 'admin'];
 const CHANGE_EVENT = 'vouch-role-change';
+const PENDING_ROLE_KEY = 'vouch-pending-role';
 
-/** @returns {Role} */
-export function getDevRole() {
+let cachedUser = null; // { id, email, role, displayName } | null
+let initialAuthPromise = null;
+
+function dispatchRoleChange() {
+  if (typeof window === 'undefined') return;
+  const role = cachedUser ? cachedUser.role : (getSupabase() ? 'visitor' : readDevRole());
+  window.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: { role } }));
+}
+
+function readDevRole() {
   try {
     const role = localStorage.getItem(STORAGE_KEY);
     return ROLES.includes(role) ? role : 'visitor';
@@ -21,10 +28,12 @@ export function getDevRole() {
   }
 }
 
-/**
- * Set the current dev role and notify listeners.
- * @param {Role} role
- */
+export function getDevRole() {
+  const sb = getSupabase();
+  if (sb) return cachedUser ? cachedUser.role : 'visitor';
+  return readDevRole();
+}
+
 export function setDevRole(role) {
   const next = ROLES.includes(role) ? role : 'visitor';
   try {
@@ -32,37 +41,107 @@ export function setDevRole(role) {
   } catch {
     // Storage can be blocked. The role just will not persist.
   }
+  if (!getSupabase()) cachedUser = null;
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: { role: next } }));
   }
 }
 
-/**
- * Current dev user. Returns null for a visitor.
- * @returns {User | null}
- */
+async function loadProfile(supabaseUser) {
+  const sb = getSupabase();
+  if (!sb || !supabaseUser) {
+    cachedUser = null;
+    return;
+  }
+  let role = 'buyer';
+  try {
+    const pending = localStorage.getItem(PENDING_ROLE_KEY);
+    if (pending && ROLES.includes(pending) && pending !== 'visitor' && pending !== 'admin') role = pending;
+  } catch {
+    // ignore
+  }
+  try {
+    const { data: profile } = await sb
+      .from('profiles')
+      .select('id, email, role, display_name')
+      .eq('id', supabaseUser.id)
+      .maybeSingle();
+    if (profile) {
+      cachedUser = {
+        id: profile.id,
+        email: profile.email || supabaseUser.email,
+        role: profile.role || role,
+        displayName: profile.display_name || supabaseUser.email,
+      };
+      return;
+    }
+    const newProfile = {
+      id: supabaseUser.id,
+      email: supabaseUser.email,
+      role,
+      display_name: supabaseUser.email,
+    };
+    await sb.from('profiles').insert(newProfile);
+    cachedUser = {
+      id: supabaseUser.id,
+      email: supabaseUser.email,
+      role,
+      displayName: supabaseUser.email,
+    };
+    try {
+      localStorage.removeItem(PENDING_ROLE_KEY);
+    } catch {
+      // ignore
+    }
+  } catch {
+    cachedUser = {
+      id: supabaseUser.id,
+      email: supabaseUser.email,
+      role,
+      displayName: supabaseUser.email,
+    };
+  }
+}
+
+export async function initAuth() {
+  const sb = getSupabase();
+  if (!sb) {
+    initialAuthPromise = Promise.resolve();
+    return initialAuthPromise;
+  }
+  if (initialAuthPromise) return initialAuthPromise;
+  initialAuthPromise = (async () => {
+    const { data } = await sb.auth.getSession();
+    await loadProfile(data?.session?.user || null);
+    sb.auth.onAuthStateChange(async (_event, session) => {
+      await loadProfile(session?.user || null);
+      dispatchRoleChange();
+    });
+  })();
+  return initialAuthPromise;
+}
+
 export function getCurrentUser() {
-  const role = getDevRole();
+  const sb = getSupabase();
+  if (sb) return cachedUser;
+  const role = readDevRole();
   if (role === 'visitor') return null;
   const found = USERS.find((u) => u.role === role);
   return found || null;
 }
 
-/**
- * Session stub.
- * @returns {{ user: User | null, role: Role, signedIn: boolean }}
- */
 export function useSession() {
-  const role = getDevRole();
+  const sb = getSupabase();
+  if (sb) {
+    const user = cachedUser;
+    const role = user ? user.role : 'visitor';
+    return { user, role, signedIn: Boolean(user) };
+  }
+  const role = readDevRole();
   const user = getCurrentUser();
   return { user, role, signedIn: Boolean(user) };
 }
 
-/**
- * Check a route access rule against the current dev role.
- * @param {import('./types.js').Access} access
- * @returns {boolean}
- */
 export function canAccess(access) {
   if (!access || access === 'public') return true;
   const { role, signedIn } = useSession();
@@ -70,12 +149,31 @@ export function canAccess(access) {
   return role === access;
 }
 
-/**
- * Listen for dev role changes. Returns an unsubscribe function.
- * @param {() => void} listener
- * @returns {() => void}
- */
 export function onRoleChange(listener) {
-  window.addEventListener(CHANGE_EVENT, listener);
-  return () => window.removeEventListener(CHANGE_EVENT, listener);
+  const handler = () => listener();
+  window.addEventListener(CHANGE_EVENT, handler);
+  return () => window.removeEventListener(CHANGE_EVENT, handler);
+}
+
+export async function signInWithMagicLink(email, role = 'buyer') {
+  const sb = getSupabase();
+  if (!sb) return { error: new Error('Supabase is not configured.') };
+  try {
+    localStorage.setItem(PENDING_ROLE_KEY, role);
+  } catch {
+    // ignore
+  }
+  const redirectTo = `${window.location.origin}/`;
+  const { error } = await sb.auth.signInWithOtp({
+    email,
+    options: { emailRedirectTo: redirectTo },
+  });
+  return { error: error || null };
+}
+
+export async function signOut() {
+  const sb = getSupabase();
+  if (sb) await sb.auth.signOut();
+  cachedUser = null;
+  dispatchRoleChange();
 }
