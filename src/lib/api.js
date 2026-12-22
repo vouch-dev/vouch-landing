@@ -13,6 +13,8 @@ import { FLAGGED_POSTS } from '../mock/flagged.js';
 import { AUDIT_LOG } from '../mock/audit.js';
 import { ONBOARDING_STEPS } from '../mock/onboarding.js';
 import { getSupabase } from './supabase.js';
+import { isAllowedPost } from './contentFilter.js';
+import { createRateLimiter } from './rateLimit.js';
 
 /** Fake network delay in milliseconds. */
 const DELAY_MS = 320;
@@ -123,6 +125,41 @@ function enrichPost(post) {
  * @returns {Promise<import('./types.js').Post[]>}
  */
 export async function listPosts(lane) {
+  const sb = getSupabase();
+  if (sb) {
+    let query = sb
+      .from('posts')
+      .select('*, author:profiles!author_id(id,email,display_name,role), seller:sellers!seller_id(id,handle,category,tier,confirmed_deliveries,independent_share,dispute_rate,open_disputes,active_since,status), replies:post_replies(id,author_id,body,created_at,is_seller_reply,author:profiles!author_id(id,email,display_name,role))')
+      .order('created_at', { ascending: false });
+    if (lane) query = query.eq('lane', lane);
+    const { data, error } = await query;
+    if (error) throw error;
+    return (data || []).map((row) => ({
+      id: row.id,
+      authorId: row.author_id,
+      sellerId: row.seller_id,
+      lane: row.lane,
+      category: row.category,
+      type: row.type,
+      body: row.body,
+      createdAt: row.created_at,
+      helpful: row.helpful ?? 0,
+      replies: (row.replies || []).map((reply) => ({
+        id: reply.id,
+        authorId: reply.author_id,
+        body: reply.body,
+        createdAt: reply.created_at,
+        isSeller: Boolean(reply.is_seller_reply),
+        author: reply.author
+          ? { id: reply.author.id, email: reply.author.email, displayName: reply.author.display_name, role: reply.author.role }
+          : undefined,
+      })),
+      author: row.author
+        ? { id: row.author.id, email: row.author.email, displayName: row.author.display_name, role: row.author.role }
+        : undefined,
+      seller: row.seller ? mapSeller(row.seller) : null,
+    }));
+  }
   const found = lane ? POSTS.filter((p) => p.lane === lane) : POSTS;
   return respond(found.map(enrichPost));
 }
@@ -306,10 +343,6 @@ export async function listFlaggedPosts() {
   return respond(FLAGGED_POSTS);
 }
 
-/** Staff decision log, newest first. @returns {Promise<any[]>} */
-export async function listAudit() {
-  return respond(AUDIT_LOG.slice().sort((a, b) => b.at.localeCompare(a.at)));
-}
 
 /** Seller onboarding checklist steps. @returns {Promise<any[]>} */
 export async function listOnboardingSteps() {
@@ -339,4 +372,309 @@ export async function getAdminCounts() {
     posts: POSTS.length,
     confirmations: CONFIRMATIONS.length,
   });
+}
+
+/* ---------- Phase 8: confirmations ---------- */
+
+export async function createConfirmation({ sellerId, orderRef, amount, buyerId = null }) {
+  const sb = getSupabase();
+  if (!sb) {
+    const id = `c-${Date.now()}`;
+    return respond({ id, token: id, sellerId, orderRef, amount, buyerId, status: 'pending', createdAt: new Date().toISOString() });
+  }
+  const { data, error } = await sb
+    .from('confirmations')
+    .insert({ seller_id: sellerId, buyer_id: buyerId, order_ref: orderRef, amount, status: 'pending' })
+    .select('*')
+    .single();
+  if (error) throw error;
+  return {
+    id: data.id,
+    token: data.token,
+    sellerId: data.seller_id,
+    orderRef: data.order_ref,
+    amount: Number(data.amount),
+    status: data.status,
+    createdAt: data.created_at,
+  };
+}
+
+export async function getConfirmationByToken(token) {
+  const sb = getSupabase();
+  if (!sb) {
+    return respond(null);
+  }
+  const { data, error } = await sb.from('confirmations').select('*').eq('token', token).maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  return {
+    id: data.id,
+    token: data.token,
+    sellerId: data.seller_id,
+    buyerId: data.buyer_id,
+    orderRef: data.order_ref,
+    amount: Number(data.amount),
+    trackingRef: data.tracking_ref,
+    status: data.status,
+    createdAt: data.created_at,
+  };
+}
+
+export async function submitConfirmation(token, status) {
+  const sb = getSupabase();
+  if (!sb) {
+    return respond({ token, status, ok: true });
+  }
+  const { data, error } = await sb
+    .from('confirmations')
+    .update({ status })
+    .eq('token', token)
+    .eq('status', 'pending')
+    .select('*')
+    .maybeSingle();
+  if (error) throw error;
+  return data
+    ? { token: data.token, status: data.status, ok: true }
+    : { token, status: 'already_submitted', ok: false };
+}
+
+/* ---------- Phase 8: reports and audit ---------- */
+
+export async function createReport({ sellerId, reporterId, transactionRef, amount = null, description = '' }) {
+  if (!transactionRef || !String(transactionRef).trim()) {
+    throw new Error('Transaction ID is required.');
+  }
+  const sb = getSupabase();
+  const replyDueAt = new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString();
+  if (!sb) {
+    return respond({
+      id: `r-${Date.now()}`,
+      sellerId,
+      reporterId,
+      status: 'awaiting_reply',
+      transactionRef: String(transactionRef).trim(),
+      amount,
+      description,
+      replyDueAt,
+      createdAt: new Date().toISOString(),
+    });
+  }
+  const { data, error } = await sb
+    .from('reports')
+    .insert({
+      seller_id: sellerId,
+      reporter_id: reporterId,
+      transaction_ref: String(transactionRef).trim(),
+      amount,
+      description,
+      status: 'awaiting_reply',
+      reply_due_at: replyDueAt,
+    })
+    .select('*')
+    .single();
+  if (error) throw error;
+  return {
+    id: data.id,
+    sellerId: data.seller_id,
+    reporterId: data.reporter_id,
+    status: data.status,
+    transactionRef: data.transaction_ref,
+    amount: data.amount === null ? null : Number(data.amount),
+    description: data.description,
+    replyDueAt: data.reply_due_at,
+    createdAt: data.created_at,
+  };
+}
+
+export async function addReportReply(reportId, body, authorId) {
+  const sb = getSupabase();
+  if (!sb) {
+    return respond({ id: `reply-${Date.now()}`, reportId, body, authorId, createdAt: new Date().toISOString() });
+  }
+  const { data, error } = await sb
+    .from('report_replies')
+    .insert({ report_id: reportId, author_id: authorId, body })
+    .select('*')
+    .single();
+  if (error) throw error;
+  return { id: data.id, reportId: data.report_id, body: data.body, authorId: data.author_id, createdAt: data.created_at };
+}
+
+export async function setReportDecision(reportId, { outcome, note, by }) {
+  const status =
+    outcome === 'confirmed' ? 'confirmed' : outcome === 'dismissed' ? 'dismissed' : 'resolved';
+  const sb = getSupabase();
+  if (!sb) {
+    return respond({ reportId, outcome, status, note, at: new Date().toISOString(), by });
+  }
+  const { error: reportError } = await sb.from('reports').update({ status }).eq('id', reportId);
+  if (reportError) throw reportError;
+  const { error: auditError } = await sb.from('audit_log').insert({
+    actor_id: null,
+    action: `report_${status}`,
+    target: reportId,
+    reason: note,
+  });
+  if (auditError) throw auditError;
+  return { reportId, outcome, status, note, at: new Date().toISOString(), by };
+}
+
+export async function listAudit() {
+  const sb = getSupabase();
+  if (!sb) {
+    return respond(AUDIT_LOG.slice().sort((a, b) => b.at.localeCompare(a.at)));
+  }
+  const { data, error } = await sb.from('audit_log').select('*').order('created_at', { ascending: false });
+  if (error) throw error;
+  return (data || []).map((row) => ({
+    id: row.id,
+    actorId: row.actor_id,
+    action: row.action,
+    target: row.target,
+    reason: row.reason,
+    at: row.created_at,
+  }));
+}
+
+/* ---------- Phase 9: community ---------- */
+
+const postRateLimiter = createRateLimiter({ limit: 5, windowMs: 60 * 60 * 1000 });
+
+export async function createPost({ authorId, sellerId = null, lane = 'discussion', category = 'Fashion', type = 'question', body, proof = false, transactionId = null }) {
+  if (!isAllowedPost(body)) {
+    throw new Error('Post contains blocked content (phone number, UPI ID or address).');
+  }
+  if (lane === 'verified' && (!transactionId || !String(transactionId).trim())) {
+    throw new Error('Verified posts require a transaction ID.');
+  }
+  if (!postRateLimiter.allow(authorId || 'anonymous')) {
+    throw new Error('Rate limit reached. Try again later.');
+  }
+  const sb = getSupabase();
+  if (!sb) {
+    return respond({
+      id: `p-${Date.now()}`,
+      authorId,
+      sellerId,
+      lane,
+      category,
+      type,
+      body,
+      createdAt: new Date().toISOString(),
+      helpful: 0,
+      replies: [],
+    });
+  }
+  const { data, error } = await sb
+    .from('posts')
+    .insert({
+      author_id: authorId,
+      seller_id: sellerId,
+      lane,
+      category,
+      type,
+      body,
+      helpful: 0,
+    })
+    .select('*, author:profiles!author_id(id,email,display_name,role), seller:sellers!seller_id(id,handle,category,tier,confirmed_deliveries,independent_share,dispute_rate,open_disputes,active_since,status)')
+    .single();
+  if (error) throw error;
+  return {
+    id: data.id,
+    authorId: data.author_id,
+    sellerId: data.seller_id,
+    lane: data.lane,
+    category: data.category,
+    type: data.type,
+    body: data.body,
+    createdAt: data.created_at,
+    helpful: data.helpful ?? 0,
+    replies: [],
+    author: data.author ? { id: data.author.id, email: data.author.email, displayName: data.author.display_name, role: data.author.role } : undefined,
+    seller: data.seller ? mapSeller(data.seller) : null,
+  };
+}
+
+export async function addPostReply(postId, { authorId, body, isSellerReply = false }) {
+  if (!isAllowedPost(body)) {
+    throw new Error('Reply contains blocked content (phone number, UPI ID or address).');
+  }
+  const sb = getSupabase();
+  if (!sb) {
+    return respond({ id: `reply-${Date.now()}`, postId, authorId, body, createdAt: new Date().toISOString(), isSeller: isSellerReply });
+  }
+  const { data, error } = await sb
+    .from('post_replies')
+    .insert({ post_id: postId, author_id: authorId, body, is_seller_reply: isSellerReply })
+    .select('*, author:profiles!author_id(id,email,display_name,role)')
+    .single();
+  if (error) throw error;
+  return {
+    id: data.id,
+    postId: data.post_id,
+    authorId: data.author_id,
+    body: data.body,
+    createdAt: data.created_at,
+    isSeller: Boolean(data.is_seller_reply),
+    author: data.author ? { id: data.author.id, email: data.author.email, displayName: data.author.display_name, role: data.author.role } : undefined,
+  };
+}
+
+export async function toggleHelpful(postId, userId) {
+  const sb = getSupabase();
+  if (!sb) {
+    return respond({ postId, userId, active: true });
+  }
+  const { data: existing } = await sb.from('post_helpful').select('id').eq('post_id', postId).eq('user_id', userId).maybeSingle();
+  if (existing) {
+    await sb.from('post_helpful').delete().eq('id', existing.id);
+    await sb.rpc('decrement_helpful', { post_id: postId }).catch(() => {});
+    return { postId, userId, active: false };
+  }
+  await sb.from('post_helpful').insert({ post_id: postId, user_id: userId });
+  await sb.rpc('increment_helpful', { post_id: postId }).catch(() => {});
+  return { postId, userId, active: true };
+}
+
+export async function reportPost(postId, reporterId, reason) {
+  const sb = getSupabase();
+  if (!sb) {
+    return respond({ id: `pr-${Date.now()}`, postId, reporterId, reason, createdAt: new Date().toISOString() });
+  }
+  const { data, error } = await sb
+    .from('post_reports')
+    .insert({ post_id: postId, reporter_id: reporterId, reason })
+    .select('*')
+    .single();
+  if (error) throw error;
+  await sb.from('moderation_queue').insert({ target_type: 'post', target_id: postId, status: 'open' });
+  return { id: data.id, postId: data.post_id, reporterId: data.reporter_id, reason: data.reason, createdAt: data.created_at };
+}
+
+export async function listModerationQueue() {
+  const sb = getSupabase();
+  if (!sb) {
+    return respond([]);
+  }
+  const { data, error } = await sb.from('moderation_queue').select('*').order('created_at', { ascending: false });
+  if (error) throw error;
+  return (data || []).map((row) => ({
+    id: row.id,
+    targetType: row.target_type,
+    targetId: row.target_id,
+    status: row.status,
+    notes: row.notes,
+    createdAt: row.created_at,
+  }));
+}
+
+export async function moderatePost(queueId, { action, notes, by }) {
+  const sb = getSupabase();
+  if (!sb) {
+    return respond({ queueId, action, notes, by, at: new Date().toISOString() });
+  }
+  const status = action === 'keep' ? 'closed' : 'actioned';
+  const { error } = await sb.from('moderation_queue').update({ status, notes }).eq('id', queueId);
+  if (error) throw error;
+  return { queueId, action, notes, by, at: new Date().toISOString() };
 }

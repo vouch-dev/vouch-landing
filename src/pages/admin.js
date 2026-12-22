@@ -28,6 +28,7 @@ import {
   listSellers,
   getReport,
   listFlaggedPosts,
+  setReportDecision,
 } from '../lib/api.js';
 import { useSession, canAccess } from '../lib/auth.js';
 import { formatRs, formatDate, formatDateTime, timeAgo, maskUpi } from '../lib/format.js';
@@ -611,6 +612,11 @@ function renderReportReview({ report, seller, reporter, user }) {
                 at: new Date().toISOString(),
                 by: user ? user.displayName : 'Sample Staff One',
               });
+              setReportDecision(report.id, {
+                outcome: state.choice,
+                note: text,
+                by: user ? user.displayName : 'Sample Staff One',
+              }).catch(() => {});
               modal.close();
               showToast('Sample decision recorded in local state. Nothing is saved.', { tone: 'ok' });
               paint();

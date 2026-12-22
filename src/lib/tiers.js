@@ -62,6 +62,48 @@ export function tierProgress(seller) {
   };
 }
 
+/**
+ * Calculate a seller's trust tier from confirmed delivery stats.
+ * Tiers come from deliveries, distinct buyers, time and disputes. Never from payment.
+ * @param {{ confirmedDeliveries?: number, distinctBuyers?: number, daysActive?: number, disputeRate?: number, openHardDisputes?: number, identityVerified?: boolean }} stats
+ * @returns {import('./types.js').Tier}
+ */
+export function calculateTier(stats = {}) {
+  const confirmedDeliveries = Number(stats.confirmedDeliveries || 0);
+  const distinctBuyers = Number(stats.distinctBuyers || 0);
+  const daysActive = Number(stats.daysActive || 0);
+  const disputeRate = Number(stats.disputeRate || 0);
+  const openHardDisputes = Number(stats.openHardDisputes || 0);
+  const identityVerified = Boolean(stats.identityVerified);
+
+  if (openHardDisputes > 0) return 'unverified';
+  if (
+    confirmedDeliveries >= 100 &&
+    distinctBuyers >= 60 &&
+    daysActive >= 180 &&
+    disputeRate < 3
+  ) {
+    return 'gold';
+  }
+  if (
+    confirmedDeliveries >= 30 &&
+    distinctBuyers >= 20 &&
+    daysActive >= 90 &&
+    disputeRate < 5
+  ) {
+    return 'silver';
+  }
+  if (
+    confirmedDeliveries >= 10 &&
+    distinctBuyers >= 8 &&
+    daysActive >= 30
+  ) {
+    return 'bronze';
+  }
+  if (confirmedDeliveries === 0 && identityVerified) return 'verified';
+  return 'unverified';
+}
+
 /** Status text for a seller record. */
 export function sellerStatus(seller) {
   if (seller.status === 'dispute_open') return { tone: 'danger', label: 'Dispute open' };
