@@ -841,6 +841,29 @@ export async function recomputeSellerTier(sellerId) {
   return tier;
 }
 
+/* ---------- Account export and deletion (Phase 9.5) ---------- */
+
+export async function exportUserData(userId) {
+  const sb = getSupabase();
+  if (!sb) return { userId, exportedAt: new Date().toISOString(), reports: [], confirmations: [] };
+  const [{ data: profile }, { data: reports }, { data: confirmations }] = await Promise.all([
+    sb.from('profiles').select('*').eq('id', userId).maybeSingle(),
+    sb.from('reports').select('*').eq('reporter_id', userId),
+    sb.from('confirmations').select('*').eq('buyer_id', userId),
+  ]);
+  return { userId, exportedAt: new Date().toISOString(), profile, reports: reports || [], confirmations: confirmations || [] };
+}
+
+export async function requestAccountDeletion(userId) {
+  const sb = getSupabase();
+  if (!sb) return { ok: true, message: 'Sample: nothing deleted.' };
+  const { data: openReports } = await sb.from('reports').select('id').eq('reporter_id', userId).not('status', 'in', '(resolved,closed)');
+  if ((openReports || []).length > 0) throw new Error('You have open reports. Resolve them before deleting your account.');
+  const { error } = await sb.from('profiles').update({ deletion_requested_at: new Date().toISOString() }).eq('id', userId);
+  if (error) throw error;
+  return { ok: true, message: 'Deletion requested.' };
+}
+
 /* ---------- Phase 9: community ---------- */
 
 const postRateLimiter = createRateLimiter({ limit: 5, windowMs: 60 * 60 * 1000 });

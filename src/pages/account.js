@@ -19,8 +19,8 @@ import { EmptyState } from '../components/ui/EmptyState.js';
 import { Avatar } from '../components/ui/Avatar.js';
 import { Timeline } from '../components/ui/Timeline.js';
 import { showToast } from '../components/ui/Toast.js';
-import { listConfirmations, listReports, listSellers } from '../lib/api.js';
-import { useSession, canAccess } from '../lib/auth.js';
+import { listConfirmations, listReports, listSellers, exportUserData, requestAccountDeletion } from '../lib/api.js';
+import { useSession, canAccess, signOut } from '../lib/auth.js';
 import { formatRs, formatDate, formatDateTime, maskPhone } from '../lib/format.js';
 import { getDecision, getLocalReplies } from '../lib/opsStore.js';
 import { buildReportTimeline, effectiveStatus } from '../lib/reportTimeline.js';
@@ -620,7 +620,7 @@ export function renderSettingsPage() {
         'div',
         { class: 'form-grid' },
         h('div', { class: 'field' }, h('label', { class: 'field__label', for: nameInput.id }, 'Display name'), nameInput),
-        h('div', { class: 'field' }, h('label', { class: 'field__label', for: emailInput.id }, 'Email'), emailInput, h('p', { class: 'field__hint' }, 'Email changes are not live yet.')),
+        h('div', { class: 'field' }, h('label', { class: 'field__label', for: emailInput.id }, 'Email'), emailInput, h('p', { class: 'field__hint' }, 'Write to [PRIVACY EMAIL] to change it.')),
         h('div', { class: 'field' }, h('label', { class: 'field__label', for: phoneInput.id }, 'Phone'), phoneInput, h('p', { class: 'field__hint' }, 'Masked for privacy. Vouch never shows your full number.'))
       ),
       h(
@@ -652,11 +652,18 @@ export function renderSettingsPage() {
     actions: [
       Button({ label: 'Cancel', variant: 'secondary', onClick: () => modal.close() }),
       Button({
-        label: 'Delete (sample)',
+        label: 'Delete account',
         variant: 'danger',
-        onClick: () => {
-          modal.close();
-          showToast('Nothing was deleted. This is a sample.', { tone: 'neutral' });
+        onClick: async () => {
+          try {
+            await requestAccountDeletion(user.id || 'u-buyer-one');
+            modal.close();
+            showToast('Deletion requested. Signing out.', { tone: 'ok' });
+            await signOut();
+            go('/');
+          } catch (err) {
+            showToast(err?.message || 'Could not request deletion.', { tone: 'danger' });
+          }
         },
       }),
     ],
@@ -672,7 +679,21 @@ export function renderSettingsPage() {
         Button({
           label: 'Export my data',
           variant: 'secondary',
-          onClick: () => showToast('Sample only. Export is not live yet.', { tone: 'neutral' }),
+          onClick: async () => {
+            try {
+              const data = await exportUserData(user.id || 'u-buyer-one');
+              const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = 'vouch-data.json';
+              a.click();
+              URL.revokeObjectURL(url);
+              showToast('Data export downloaded.', { tone: 'ok' });
+            } catch (err) {
+              showToast(err?.message || 'Export failed.', { tone: 'danger' });
+            }
+          },
         }),
         Button({ label: 'Delete account', variant: 'danger', onClick: () => modal.open() })
       ),
