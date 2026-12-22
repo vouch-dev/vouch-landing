@@ -123,7 +123,7 @@
   function animateNumber(el, from, to, format, duration) {
     if (!el) return;
     if (el._raf) { window.cancelAnimationFrame(el._raf); el._raf = 0; }
-    var total = typeof duration === 'number' ? duration : 520;
+    var total = typeof duration === 'number' ? duration : 350;
     if (prefersReduced() || total <= 0) { el.textContent = format(to, true); return; }
     var start = window.performance && performance.now ? performance.now() : Date.now();
     function tick(now) {
@@ -199,6 +199,9 @@
 
     sampleChips.forEach(function (c) { c.classList.toggle('is-active', c.getAttribute('data-handle') === d.handle); });
 
+    var noRecordNext = $('#noRecordNext');
+    if (noRecordNext) noRecordNext.hidden = !match;
+
     lookupEls.dot.className = 'status-dot' + stateClass;
     lookupEls.status.className = 'status-text' + stateClass;
     lookupEls.status.textContent = d.status;
@@ -243,6 +246,19 @@
     lookupCurrent = d;
   }
 
+  var inviteSellerBtn = $('#inviteSellerBtn');
+  if (inviteSellerBtn) {
+    inviteSellerBtn.addEventListener('click', function () {
+      var url = new URL(window.location.origin + '/');
+      url.searchParams.set('utm_source', 'invite');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url.toString()).catch(function () {});
+      }
+      inviteSellerBtn.textContent = 'Link copied';
+      window.setTimeout(function () { inviteSellerBtn.textContent = 'Know this seller? Share Vouch with them'; }, 1500);
+    });
+  }
+
   if (searchInput) {
     searchInput.addEventListener('input', function () { updateSearchAffordances(); renderLookup(); });
     if (searchClear) {
@@ -280,7 +296,7 @@
     { name: 'Notice', body: 'The seller is told what was reported and gets 72 hours to reply.', see: 'At most a count of open disputes. Never the word scammer.' },
     { name: 'Reply', body: 'The seller answers with tracking proof, chats, supplier invoices or a refund receipt.', see: 'At most a count of open disputes.' },
     { name: 'Review', body: 'A person checks the evidence against a written rubric and records the reasons for the decision.', see: 'At most a count of open disputes.' },
-    { name: 'Outcome', body: 'Dismissed, resolved with a refund, or confirmed. Confirmed needs hard evidence or several independent victims. Either side can appeal once to a different reviewer.', see: 'Confirmed entries read “Reported by buyers, evidence reviewed”. Dismissed reports are never shown.' }
+    { name: 'Outcome', body: 'Dismissed, resolved between buyer and seller, or confirmed. Vouch reviews the evidence and records the outcome; the buyer and seller settle it between themselves, for example with a refund. Vouch does not hold or move money. Confirmed needs hard evidence or several independent victims. Either side can appeal once to a different reviewer.', see: 'Confirmed entries read “Reported by buyers, evidence reviewed”. Dismissed reports are never shown.' }
   ];
   var stageTabs = $$('#stageTabs [role="tab"]');
   var stagePanel = $('#stagePanel');
@@ -360,9 +376,9 @@
       var bar = tierBars[j];
       if (!el || !bar) return;
       var prev = tierShown[j];
-      var fmt = function (val) { var r = Math.round(val); return r <= 0 ? '–' : String(r); };
+      var fmt = function (val) { return String(Math.round(val)); };
       if (doAnimate && prev !== v) {
-        animateNumber(el, prev, v, fmt, 480);
+        animateNumber(el, prev, v, fmt, 300);
       } else {
         if (el._raf) { window.cancelAnimationFrame(el._raf); el._raf = 0; }
         el.textContent = fmt(v);
@@ -443,13 +459,14 @@
     if (utmCampaign) tallyHidden.campaign = utmCampaign;
 
     /* Keep the same tags on the no-JavaScript fallback link. */
-    if (utmSource || utmCampaign) {
+    waitlistLinks.forEach(function (a) {
+      var intent = a.getAttribute('data-intent') || 'buyer';
       var tallyQuery = [];
       if (utmSource) tallyQuery.push('source=' + encodeURIComponent(utmSource));
       if (utmCampaign) tallyQuery.push('campaign=' + encodeURIComponent(utmCampaign));
-      var taggedFallback = TALLY_FALLBACK_URL + '?' + tallyQuery.join('&');
-      waitlistLinks.forEach(function (a) { a.href = taggedFallback; });
-    }
+      tallyQuery.push('intent=' + encodeURIComponent(intent));
+      if (tallyQuery.length) a.href = TALLY_FALLBACK_URL + '?' + tallyQuery.join('&');
+    });
 
     var tallyState = 'idle'; /* idle | loading | ready | failed */
     var tallyWaiters = [];
@@ -494,7 +511,12 @@
 
     function openTally(link, fallbackUrl) {
       var options = { layout: 'modal', width: 480, overlay: true };
-      if (tallyHidden.source || tallyHidden.campaign) options.hiddenFields = tallyHidden;
+      var intent = link && link.getAttribute ? (link.getAttribute('data-intent') || 'buyer') : 'buyer';
+      var hidden = {};
+      if (tallyHidden.source) hidden.source = tallyHidden.source;
+      if (tallyHidden.campaign) hidden.campaign = tallyHidden.campaign;
+      hidden.intent = intent;
+      options.hiddenFields = hidden;
       options.onClose = function () {
         /* Give focus back to the button that opened the popup.
            The menu closes on click, so use the menu button if the link is hidden. */
