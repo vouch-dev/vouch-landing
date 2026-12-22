@@ -99,7 +99,7 @@ function renderProfile({ seller, deliveries, posts }) {
           { class: 'rail-actions' },
           h('a', { class: 'btn btn--secondary btn--sm', href: '/community', 'data-link': '' }, 'Ask about this seller')
         ),
-        h('p', { class: 'rail-note' }, 'Community is not live yet. Sample posts only.'),
+                  h('p', { class: 'rail-note' }, 'Community posts are sample data in this preview.'),
       ],
     }),
   ];

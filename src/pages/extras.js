@@ -32,7 +32,7 @@ export function lookupExtra() {
       ' ',
       h('button', { class: 'stub-chip', type: 'button' }, '@glowshelf.co')
     ),
-    note('Sample data only. Search is not live yet.')
+    note('Sample data only.')
   );
 }
 
@@ -73,7 +73,7 @@ export function communityExtra(posts = []) {
       ],
       value: 'discussion',
     }),
-    note(`Sample posts loaded: ${posts.length}. The feed is not live yet.`)
+    note(`Sample posts loaded: ${posts.length}.`)
   );
 }
 

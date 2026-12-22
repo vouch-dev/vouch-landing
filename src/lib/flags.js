@@ -17,7 +17,7 @@ export const flags = {
   reports: true, // Phase 5: buyer reports, seller disputes and admin report review are built
   community: true, // Phase 4: community feed and thread are built
   confirmations: true, // Phase 5: buyer confirmations are built
-  tiers: false,
+  tiers: true, // Phase 9.5: tier calculation is implemented and tested
   admin: true, // Phase 5: staff screens are built
 };
 
