@@ -12,6 +12,16 @@ import { Badge } from '../components/ui/Badge.js';
 import { canAccess } from '../lib/auth.js';
 import { isFlagOn, FLAG_LABELS } from '../lib/flags.js';
 
+/** Read ?state= set by the preview StateSwitcher. */
+export function getForcedState() {
+  return new URLSearchParams(window.location.search).get('state') || '';
+}
+
+/** Error panel with message, what to do, and a Retry button. */
+export function errorState(onRetry) {
+  return errorPanel(onRetry);
+}
+
 const ACCESS_LABELS = {
   signed_in: 'a signed-in account',
   buyer: 'a buyer account',
@@ -19,7 +29,7 @@ const ACCESS_LABELS = {
   admin: 'a staff account',
 };
 
-function pageHeader(route) {
+export function pageHeader(route) {
   return h(
     'header',
     { class: 'page-head' },
@@ -48,7 +58,7 @@ function errorPanel(onRetry) {
   );
 }
 
-function notAllowedPanel(route) {
+export function notAllowedPanel(route) {
   const accessText = ACCESS_LABELS[route.access] || 'a different account';
   return h(
     'div',
@@ -93,7 +103,7 @@ function isEmptyData(data) {
  */
 export function renderStubPage(route, params = {}) {
   const view = h('div', { class: 'page' });
-  const forced = new URLSearchParams(window.location.search).get('state') || '';
+  const forced = getForcedState();
 
   async function run() {
     if (forced === 'not-allowed' || !canAccess(route.access)) {

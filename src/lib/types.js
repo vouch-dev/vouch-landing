@@ -51,13 +51,42 @@
  */
 
 /**
+ * @typedef {Object} Reply
+ * @property {string} id
+ * @property {string} authorId
+ * @property {string} body
+ * @property {string} createdAt               ISO date.
+ * @property {string} [parentId]              Reply this one answers (for collapsible branches).
+ * @property {import('./types.js').User} [author]
+ * @property {boolean} [isSeller]
+ */
+
+/**
  * @typedef {Object} Post
  * @property {string} id
  * @property {string} authorId
  * @property {string} [sellerId]
  * @property {'discussion'|'verified'} lane
+ * @property {'Fashion'|'Sneakers'|'Electronics'|'Beauty'|'Home'|'Handmade'|'Gifts'} category
+ * @property {'question'|'experience'|'warning'} type
  * @property {string} body
  * @property {string} createdAt               ISO date.
+ * @property {number} helpful                 Helpful count.
+ * @property {Reply[]} replies
+ * @property {boolean} [proof]                 Proof attached (required for warnings).
+ * @property {boolean} [underReview]           Linked to an open dispute.
+ * @property {import('./types.js').User} [author]
+ * @property {import('./types.js').Seller|null} [seller]
+ */
+
+/**
+ * @typedef {Object} Delivery
+ * @property {string} id
+ * @property {string} sellerId
+ * @property {string} orderRef
+ * @property {string} buyerMasked
+ * @property {number} amount
+ * @property {string} confirmedAt               ISO date.
  */
 
 /**

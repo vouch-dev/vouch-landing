@@ -19,7 +19,7 @@ export function createStateSwitcher({ onChange } = {}) {
   const select = h('select', {
     'aria-label': 'Preview page state',
     style:
-      'min-height:32px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);',
+      'min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);',
     onChange: (event) => {
       const url = new URL(window.location.href);
       if (event.target.value) url.searchParams.set('state', event.target.value);
@@ -36,7 +36,7 @@ export function createStateSwitcher({ onChange } = {}) {
     'label',
     {
       style:
-        'position:fixed;left:16px;bottom:76px;z-index:60;display:flex;gap:8px;align-items:center;' +
+        'position:fixed;left:16px;bottom:88px;z-index:60;display:flex;gap:8px;align-items:center;' +
         'background:var(--surface);color:var(--ink);border:1px solid var(--line);' +
         'border-radius:12px;padding:8px 12px;font-size:13px;box-shadow:var(--shadow-panel);font-family:var(--font-sans);',
     },

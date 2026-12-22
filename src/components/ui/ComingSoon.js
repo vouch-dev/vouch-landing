@@ -24,7 +24,7 @@ export function ComingSoon({
     'div',
     { class: 'coming-soon', role: 'note' },
     Badge({ label: badge, tone: 'accent' }),
-    h('h3', { class: 'coming-soon__title' }, title),
+    h('h2', { class: 'coming-soon__title' }, title),
     h('p', { class: 'coming-soon__desc' }, description)
   );
 }

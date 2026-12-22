@@ -47,7 +47,7 @@ html[data-theme="dark"] {
 /* ============ Top bar ============ */
 .app-topbar {
   position: sticky;
-  top: 0;
+  top: var(--banner-h, 0px);
   z-index: 30;
   height: var(--header-h);
   background: var(--surface);
@@ -141,11 +141,25 @@ html[data-theme="dark"] .app-logo .logo-on-dark { display: block; }
 }
 
 /* ============ Page container ============ */
+.container {
+  width: 100%;
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: 0 var(--space-6);
+}
+@media (max-width: 639px) {
+  .container { padding: 0 var(--space-4); }
+}
+
 .page-container {
   flex: 1;
   width: 100%;
-  padding-top: 28px;
-  padding-bottom: 40px;
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: 28px var(--space-6) 40px;
+}
+@media (max-width: 639px) {
+  .page-container { padding: 24px var(--space-4) 32px; }
 }
 .app-grid {
   display: grid;
@@ -241,6 +255,12 @@ html[data-theme="dark"] .app-logo .logo-on-dark { display: block; }
   .layout--admin {
     padding-bottom: 60px;
   }
+  /* Preview tools sit at the bottom left. Keep page content clear of them. */
+  html[data-preview] .layout--app,
+  html[data-preview] .layout--account,
+  html[data-preview] .layout--admin {
+    padding-bottom: 148px;
+  }
 }
 
 /* ============ Account and Admin shells ============ */
@@ -257,7 +277,7 @@ html[data-theme="dark"] .app-logo .logo-on-dark { display: block; }
 }
 .shell__sidebar {
   position: sticky;
-  top: calc(var(--header-h) + 20px);
+  top: calc(var(--header-h) + 20px + var(--banner-h, 0px));
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -409,7 +429,7 @@ html[data-theme="dark"] .app-logo .logo-on-dark { display: block; }
 .stub-chip {
   display: inline-flex;
   align-items: center;
-  min-height: 32px;
+  min-height: var(--target);
   padding: 2px 10px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--line);

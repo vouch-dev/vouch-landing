@@ -11,7 +11,7 @@ export function createDevRoleSwitcher(onChange) {
   const select = h('select', {
     'aria-label': 'Dev role',
     style:
-      'min-height:32px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);',
+      'min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);',
     onChange: () => {
       setDevRole(select.value);
       if (onChange) onChange(select.value);

@@ -20,7 +20,7 @@ export function EmptyState({ icon = '◎', title, description, actionLabel, onAc
     'div',
     { class: 'empty-state' },
     h('div', { class: 'empty-state__icon', 'aria-hidden': 'true' }, icon),
-    h('h3', { class: 'empty-state__title' }, title),
+    h('h2', { class: 'empty-state__title' }, title),
     description ? h('p', { class: 'empty-state__desc' }, description) : null,
     actionLabel
       ? h('button', { class: 'btn btn--secondary btn--sm', type: 'button', onClick: onAction }, actionLabel)

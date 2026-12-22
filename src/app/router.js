@@ -4,6 +4,7 @@
 import { createPreviewBanner } from './Banner.js';
 import { createDevRoleSwitcher } from './DevRoleSwitcher.js';
 import { createStateSwitcher } from './StateSwitcher.js';
+import { demoModeActive, isPreviewBuild } from './demo.js';
 import { matchRoute, NOT_FOUND } from './routes.js';
 import { renderStubPage, renderNotFoundPage } from '../pages/stub.js';
 import { onRoleChange } from '../lib/auth.js';
@@ -53,7 +54,15 @@ export function startRouter(root) {
     const { route, params } = matchRoute(window.location.pathname);
     const active = window.location.pathname;
     const page =
-      route === NOT_FOUND ? renderNotFoundPage({ onLookup: () => navigate('/lookup') }) : renderStubPage(route, params);
+      route === NOT_FOUND
+        ? renderNotFoundPage({ onLookup: () => navigate('/lookup') })
+        : route.render
+          ? route.render(params)
+          : renderStubPage(route, params);
+    // Let pages remove listeners before they are replaced.
+    if (root.firstElementChild) {
+      for (const old of root.querySelectorAll('.page')) old.dispatchEvent(new Event('vouch:destroy'));
+    }
     root.replaceChildren(wrap(route, page, active));
     document.title = `${route.title} | Vouch preview`;
     if (stateSwitcher) stateSwitcher.sync();
@@ -75,10 +84,22 @@ export function startRouter(root) {
   onRoleChange(render);
 
   // Preview-only tools: banner, dev role switcher and state switcher.
-  document.body.prepend(createPreviewBanner());
-  document.body.append(createDevRoleSwitcher());
-  stateSwitcher = createStateSwitcher({ onChange: render });
-  document.body.append(stateSwitcher);
+  // In ?demo=1 mode the "Framework preview. Nothing is saved." banner is always shown.
+  const demo = demoModeActive();
+  if (demo) document.documentElement.dataset.demo = '1';
+  if (demo || isPreviewBuild()) {
+    document.documentElement.dataset.preview = '1';
+    const banner = createPreviewBanner();
+    document.body.prepend(banner);
+    // Sticky headers and columns sit below the banner.
+    const setBannerHeight = () =>
+      document.documentElement.style.setProperty('--banner-h', `${banner.offsetHeight}px`);
+    setBannerHeight();
+    window.addEventListener('resize', setBannerHeight);
+    document.body.append(createDevRoleSwitcher());
+    stateSwitcher = createStateSwitcher({ onChange: render });
+    document.body.append(stateSwitcher);
+  }
 
   render();
 }

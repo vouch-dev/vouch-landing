@@ -638,6 +638,9 @@ h2 {
 .waitlist-note { margin-top: 16px; font-size: 13.5px; color: #A1A1A6; }
 .waitlist-note a { color: #D2D2D7; text-decoration: underline; text-underline-offset: 3px; transition: color .2s var(--ease); }
 .waitlist-note a:hover { color: #FFFFFF; }
+.waitlist-secondary { display: inline-block; margin-top: 14px; padding: 10px 4px; font-size: 13.5px; color: #D2D2D7; text-decoration: underline; text-underline-offset: 3px; transition: color .2s var(--ease); }
+.waitlist-secondary:hover { color: #FFFFFF; }
+.waitlist-secondary:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; border-radius: 6px; }
 
 /* ============ Footer ============ */
 .site-footer { padding-bottom: 40px; font-size: 13px; }

@@ -742,13 +742,73 @@
 .banner .icon-btn { color: inherit; }
 .banner .icon-btn:hover { background: rgba(127, 127, 127, .12); }
 
+/* ============ Popover ============ */
+.popover { position: relative; display: inline-flex; }
+.popover__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--target);
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.popover__trigger:hover { background: var(--accent-soft); }
+.popover__trigger:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.popover__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+.popover__panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  z-index: 70;
+  width: min(300px, calc(100vw - 32px));
+  padding: var(--space-4);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-panel);
+  animation: ui-pop var(--dur-fast) var(--ease);
+}
+.popover__panel[hidden] { display: none; }
+.popover__panel--start { left: 0; }
+.popover__panel--end { right: 0; }
+@media (max-width: 520px) {
+  .popover__panel--start { left: auto; right: -12px; }
+}
+.popover__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.popover__title { font-size: var(--text-sm); font-weight: 600; color: var(--ink); }
+.popover__close { width: var(--target); height: var(--target); font-size: 13px; }
+.popover__body { font-size: var(--text-sm); }
+.popover__text { margin: 0 0 8px; color: var(--ink-2); line-height: var(--leading-normal); }
+.popover__note { margin: 0; font-size: var(--text-xs); color: var(--muted); line-height: var(--leading-normal); }
+
 /* ============ Reduced motion ============ */
 @media (prefers-reduced-motion: reduce) {
   .ui-root *,
   .ui-root *::before,
   .ui-root *::after,
   .modal *,
-  .drawer * {
+  .drawer *,
+  .toast-stack *,
+  .toast-stack *::before,
+  .toast-stack *::after {
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;

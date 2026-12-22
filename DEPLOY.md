@@ -43,7 +43,7 @@ Set these in the Cloudflare dashboard (Workers & Pages → the Pages project →
 What each value does:
 
 - `VITE_ENABLE_APP=false` (production, `main`): the build excludes the app routes (`app.html`, `src/app/`), the `DevRoleSwitcher` and the "Framework preview. Nothing is saved." banner. Pages are indexable.
-- `VITE_ENABLE_APP=true` (preview builds): the build includes the app routes, shows the "Framework preview. Nothing is saved." banner and the `DevRoleSwitcher`, and adds `noindex` to every page.
+- `VITE_ENABLE_APP=true` (preview builds): the build includes the app routes, shows the "Framework preview. Nothing is saved." banner and the `DevRoleSwitcher`, and adds `noindex` to every page. Add `?demo=1` to any app URL (for example `/lookup?demo=1`) to enter demo mode for the browser tab. Demo mode keeps the preview banner and dev tools on. It does nothing in production builds.
 
 ## What Pages serves
 

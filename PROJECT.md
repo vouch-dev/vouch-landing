@@ -38,7 +38,7 @@ Vouch is a trust layer for checking online sellers in India before paying. A buy
 - 2-space indent. Semicolons. Single quotes in JS. CSS custom properties for color and spacing.
 - Keep app code under `src/` (`src/app/` for the current preview entry). App HTML entries live at the repo root like the other pages.
 - Feature flags come from `src/lib/flags.ts` / `src/lib/flags.js` and `VITE_ENABLE_APP`. Read the env flag as `import.meta.env.VITE_ENABLE_APP === 'true'` so it is `false` when unset.
-- `VITE_ENABLE_APP=true` (preview builds): app routes are built, every page gets `noindex`, and the app shows the "Framework preview. Nothing is saved." banner and the `DevRoleSwitcher`.
+- `VITE_ENABLE_APP=true` (preview builds): app routes are built, every page gets `noindex`, and the app shows the "Framework preview. Nothing is saved." banner and the `DevRoleSwitcher`. `?demo=1` on an app URL turns on demo mode for the tab (`src/app/demo.js`). Production builds ignore it.
 - `VITE_ENABLE_APP=false` or unset (production): the build excludes app routes, `DevRoleSwitcher` and the banner. Do not put app code in shared entries.
 - Accessibility: 44px minimum touch targets, visible keyboard focus, reduced motion respected, every page has loading, empty, error, not-allowed and not-live states where it applies.
 - Commit after each step of a phase, with a short message that says why. Show the diff before committing.

@@ -37,14 +37,16 @@ function serveRoutes(appEnabled) {
       return next();
     }
 
-    // Any other extension-less path is an app route (or the app 404 page).
-    const lastSegment = path.split('/').pop();
+    // Any other path that is not a file or asset is an app route (or the app 404 page).
+    // Handles can contain dots (for example @pixelbazaar.in), so only known file
+    // extensions count as files.
+    const fileExt = /\.(js|mjs|css|map|png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|otf|html|json|txt|xml|webmanifest|wasm)$/i;
     const isAsset =
       path.startsWith('/@') ||
       path.startsWith('/src/') ||
       path.startsWith('/node_modules/') ||
       path.startsWith('/assets/') ||
-      lastSegment.includes('.');
+      fileExt.test(path);
     if (!realPages.has(path) && !isAsset) {
       req.url = `/app.html${q}`;
       return next();

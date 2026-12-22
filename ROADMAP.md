@@ -1,5 +1,27 @@
 # Vouch: build roadmap for Freebuff
 
+## Status (as of 21 Dec 2026)
+
+**Done (UI with sample data, preview only):** Phases 0 to 6: design tokens and UI kit (`/_components`), six layouts, mock data and lib, public routes (lookup, seller profile, community, threads), auth/join/confirm sample screens, buyer account, seller dashboard, admin screens, polish and QA. All 28 app routes render with `VITE_ENABLE_APP=true`; the landing page and waitlist are unchanged in production (`VITE_ENABLE_APP=false`).
+
+**Done:** Phase 6.5: handover guide (`docs/APP_GUIDE.md`), demo script (`docs/DEMO_SCRIPT.md`), central CTA config (`src/config/cta.ts`, `VITE_PRIMARY_CTA`, default `waitlist`), route and production build verification.
+
+**Next:** user approval, merge `phase-6-5-handover` into `app` and push `app`. Then run the validation work in section 1 and the pilot gate. Only after the gate: Phase 7 (real backend: auth, database, saving data, report filing, confirmations, tier calculation, moderation, emails).
+
+### Phase list
+
+| Phase | Name | Status |
+| --- | --- | --- |
+| 0 | Project setup and repo rules | Done |
+| 1 | Design tokens and base UI (`/_components`) | Done (UI, sample data) |
+| 2 | Layouts and navigation | Done (UI, sample data) |
+| 3 | Mock data and lib (api, auth, flags, dev tools) | Done (mock only) |
+| 4 | Public routes: lookup, seller profile, community, threads | Done (mock data) |
+| 5 | Auth, join and confirm screens | Partial (sample UI only; no real auth, report filing or confirm submit) |
+| 6 | Buyer account, seller dashboard, admin, polish and QA | Done (mock data; local state only) |
+| 6.5 | Handover guide, demo script, CTA config | Done (pending approval and merge into `app`) |
+| 7 | Real backend | Not started (blocked by pilot gate) |
+
 ## 0\. How to work (read first)
 
 * **One repo, one project.** The landing page and the app live in the same Vite codebase. Features live in folders (`src/features/lookup`, `src/features/community`, ...) so any of them can be split out later.

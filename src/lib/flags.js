@@ -13,12 +13,12 @@
 
 /** @type {FeatureFlags} */
 export const flags = {
-  lookup: false,
-  reports: false,
-  community: false,
-  confirmations: false,
+  lookup: true, // Phase 3: seller lookup and seller profile are built
+  reports: true, // Phase 5: buyer reports, seller disputes and admin report review are built
+  community: true, // Phase 4: community feed and thread are built
+  confirmations: true, // Phase 5: buyer confirmations are built
   tiers: false,
-  admin: false,
+  admin: true, // Phase 5: staff screens are built
 };
 
 /** Human labels for each flag, used in stub pages and docs. */

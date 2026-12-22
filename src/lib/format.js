@@ -54,6 +54,22 @@ export const REPORT_STATUS_LABELS = {
   confirmed: 'Confirmed',
 };
 
+/** Format a date like "12 Dec 2026". */
+export function formatDate(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+/** Format a date and time like "12 Dec, 10:15". */
+export function formatDateTime(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const day = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+  return `${day}, ${time}`;
+}
+
 /** Title for seller tiers. */
 export const TIER_LABELS = {
   unverified: 'Unverified',

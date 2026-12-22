@@ -2,28 +2,33 @@
 // are separate static pages and are not part of this app router.
 // Access and feature flags follow FRAMEWORK.md sections 2 and 7.
 
+import { getSeller, getConfirmation } from '../lib/api.js';
+import { signinExtra, joinExtra, confirmExtra } from '../pages/extras.js';
+import { renderLookupPage } from '../pages/lookup.js';
+import { renderSellerPage } from '../pages/seller.js';
+import { renderCommunityPage } from '../pages/community.js';
+import { renderThreadPage } from '../pages/thread.js';
 import {
-  searchSellers,
-  getSeller,
-  listPosts,
-  getPost,
-  listConfirmations,
-  getConfirmation,
-  listReports,
-  getReport,
-  listOrders,
-  listSellers,
-  getAdminCounts,
-} from '../lib/api.js';
+  renderAccountOverviewPage,
+  renderConfirmationsPage,
+  renderReportsPage,
+  renderSettingsPage,
+} from '../pages/account.js';
 import {
-  lookupExtra,
-  sellerExtra,
-  communityExtra,
-  signinExtra,
-  joinExtra,
-  confirmExtra,
-  adminExtra,
-} from '../pages/extras.js';
+  renderDashboardOverviewPage,
+  renderOnboardingPage,
+  renderOrdersPage,
+  renderDisputesPage,
+  renderSellerProfilePage,
+} from '../pages/dashboard.js';
+import {
+  renderAdminOverviewPage,
+  renderAdminReportsPage,
+  renderAdminReportReviewPage,
+  renderAdminSellersPage,
+  renderAdminModerationPage,
+  renderAdminAuditPage,
+} from '../pages/admin.js';
 
 /**
  * @typedef {Object} Route
@@ -37,6 +42,7 @@ import {
  * @property {(params: Record<string, string>) => Promise<any>} [load]
  * @property {(data: any, params: Record<string, string>) => Node|null} [extra]
  * @property {string} [emptyText]
+ * @property {(params: Record<string, string>) => Node} [render]  Custom page renderer instead of a stub.
  */
 
 /** @type {Route[]} */
@@ -84,8 +90,7 @@ export const ROUTES = [
     layout: 'app',
     access: 'public',
     flag: 'lookup',
-    load: () => searchSellers(''),
-    extra: () => lookupExtra(),
+    render: () => renderLookupPage(),
   },
   {
     path: '/seller/:handle',
@@ -94,8 +99,7 @@ export const ROUTES = [
     layout: 'app',
     access: 'public',
     flag: 'lookup',
-    load: ({ handle }) => getSeller(handle),
-    extra: (seller) => sellerExtra(seller),
+    render: (params) => renderSellerPage(params),
   },
   {
     path: '/seller/:handle/report',
@@ -103,7 +107,6 @@ export const ROUTES = [
     description: 'Report stepper: payment, what happened, evidence, review. Nothing is submitted.',
     layout: 'app',
     access: 'signed_in',
-    flag: 'reports',
     load: ({ handle }) => getSeller(handle),
   },
   {
@@ -113,8 +116,7 @@ export const ROUTES = [
     layout: 'app',
     access: 'public',
     flag: 'community',
-    load: () => listPosts(),
-    extra: (posts) => communityExtra(posts),
+    render: () => renderCommunityPage(),
   },
   {
     path: '/community/:id',
@@ -123,7 +125,7 @@ export const ROUTES = [
     layout: 'app',
     access: 'public',
     flag: 'community',
-    load: ({ id }) => getPost(id),
+    render: (params) => renderThreadPage(params),
   },
 
   /* Auth */
@@ -174,7 +176,7 @@ export const ROUTES = [
     layout: 'account',
     variant: 'buyer',
     access: 'buyer',
-    load: async () => ({ ok: true }),
+    render: () => renderAccountOverviewPage(),
   },
   {
     path: '/account/confirmations',
@@ -184,7 +186,7 @@ export const ROUTES = [
     variant: 'buyer',
     access: 'buyer',
     flag: 'confirmations',
-    load: () => listConfirmations(),
+    render: () => renderConfirmationsPage(),
   },
   {
     path: '/account/reports',
@@ -194,7 +196,7 @@ export const ROUTES = [
     variant: 'buyer',
     access: 'buyer',
     flag: 'reports',
-    load: () => listReports(),
+    render: () => renderReportsPage(),
   },
   {
     path: '/account/settings',
@@ -203,7 +205,7 @@ export const ROUTES = [
     layout: 'account',
     variant: 'buyer',
     access: 'buyer',
-    load: async () => ({ ok: true }),
+    render: () => renderSettingsPage(),
   },
 
   /* Seller dashboard */
@@ -214,7 +216,7 @@ export const ROUTES = [
     layout: 'account',
     variant: 'seller',
     access: 'seller',
-    load: () => listOrders('s-loomandlane'),
+    render: () => renderDashboardOverviewPage(),
   },
   {
     path: '/dashboard/onboarding',
@@ -223,7 +225,7 @@ export const ROUTES = [
     layout: 'account',
     variant: 'seller',
     access: 'seller',
-    load: async () => ({ ok: true }),
+    render: () => renderOnboardingPage(),
   },
   {
     path: '/dashboard/orders',
@@ -232,7 +234,7 @@ export const ROUTES = [
     layout: 'account',
     variant: 'seller',
     access: 'seller',
-    load: () => listOrders(),
+    render: () => renderOrdersPage(),
   },
   {
     path: '/dashboard/disputes',
@@ -242,7 +244,7 @@ export const ROUTES = [
     variant: 'seller',
     access: 'seller',
     flag: 'reports',
-    load: () => listReports(),
+    render: () => renderDisputesPage(),
   },
   {
     path: '/dashboard/profile',
@@ -251,7 +253,7 @@ export const ROUTES = [
     layout: 'account',
     variant: 'seller',
     access: 'seller',
-    load: async () => ({ ok: true }),
+    render: () => renderSellerProfilePage(),
   },
 
   /* Admin */
@@ -262,8 +264,7 @@ export const ROUTES = [
     layout: 'admin',
     access: 'admin',
     flag: 'admin',
-    load: () => getAdminCounts(),
-    extra: (counts) => adminExtra(counts),
+    render: () => renderAdminOverviewPage(),
   },
   {
     path: '/admin/reports',
@@ -272,7 +273,7 @@ export const ROUTES = [
     layout: 'admin',
     access: 'admin',
     flag: 'admin',
-    load: () => listReports(),
+    render: () => renderAdminReportsPage(),
   },
   {
     path: '/admin/reports/:id',
@@ -281,17 +282,16 @@ export const ROUTES = [
     layout: 'admin',
     access: 'admin',
     flag: 'admin',
-    load: ({ id }) => getReport(id),
-    emptyText: 'No sample report matches that id. Try /admin/reports/r-2001.',
+    render: (params) => renderAdminReportReviewPage(params),
   },
   {
     path: '/admin/sellers',
-    title: 'Verification queue',
+    title: 'Seller reviews',
     description: 'Seller verification requests. Sample records.',
     layout: 'admin',
     access: 'admin',
     flag: 'admin',
-    load: () => listSellers(),
+    render: () => renderAdminSellersPage(),
   },
   {
     path: '/admin/moderation',
@@ -300,16 +300,16 @@ export const ROUTES = [
     layout: 'admin',
     access: 'admin',
     flag: 'admin',
-    load: () => listPosts(),
+    render: () => renderAdminModerationPage(),
   },
   {
     path: '/admin/audit',
-    title: 'Decision log',
+    title: 'Audit log',
     description: 'Log of staff decisions with reasons. Sample records.',
     layout: 'admin',
     access: 'admin',
     flag: 'admin',
-    load: () => listReports(),
+    render: () => renderAdminAuditPage(),
   },
 ];
 

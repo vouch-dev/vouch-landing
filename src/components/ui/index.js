@@ -30,3 +30,4 @@ export { Avatar } from './Avatar.js';
 export { SearchBox } from './SearchBox.js';
 export { Pagination } from './Pagination.js';
 export { Banner } from './Banner.js';
+export { Popover } from './Popover.js';
