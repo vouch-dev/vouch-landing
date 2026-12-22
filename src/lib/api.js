@@ -324,6 +324,100 @@ export async function getReport(id) {
   return respond({ report, seller, reporter });
 }
 
+/* ---------- Seller profile and payment identifiers (Phase 9.5) ---------- */
+
+async function sha256Hex(value) {
+  const data = new TextEncoder().encode(String(value).trim().toLowerCase());
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function maskValue(kind, value) {
+  const v = String(value).trim();
+  if (kind === 'upi') {
+    const at = v.indexOf('@');
+    if (at > 2) return `${v.slice(0, 2)}***${v.slice(at)}`;
+    return '***';
+  }
+  const digits = v.replace(/\D/g, '');
+  if (digits.length >= 4) return `+91 ***** ${digits.slice(-4)}`;
+  return '***';
+}
+
+const MOCK_PAYMENT_IDENTIFIERS = [];
+
+export async function updateSellerProfile(sellerId, patch) {
+  const sb = getSupabase();
+  const allowed = {
+    display_name: patch.displayName ?? null,
+    category: patch.category ?? null,
+    city: patch.city ?? null,
+    bio: patch.bio ?? null,
+    shop_link: patch.shopLink ?? null,
+  };
+  if (sb) {
+    const { data, error } = await sb.from('sellers').update(allowed).eq('id', sellerId).select('*').single();
+    if (error) throw error;
+    return mapSeller(data);
+  }
+  const seller = SELLERS.find((s) => s.id === sellerId);
+  if (seller) {
+    if (patch.category) seller.category = patch.category;
+  }
+  return respond(seller ? { ...seller } : null);
+}
+
+export async function listPaymentIdentifiers(sellerId) {
+  const sb = getSupabase();
+  if (sb) {
+    const { data, error } = await sb.from('payment_identifiers').select('id, kind, masked_value, created_at').eq('seller_id', sellerId).order('created_at', { ascending: false });
+    if (error) throw error;
+    return (data || []).map((row) => ({ id: row.id, kind: row.kind, maskedValue: row.masked_value, createdAt: row.created_at }));
+  }
+  return respond(MOCK_PAYMENT_IDENTIFIERS.filter((x) => x.sellerId === sellerId).map(({ sellerId, ...rest }) => rest));
+}
+
+export async function addPaymentIdentifier(sellerId, kind, rawValue) {
+  if (!rawValue || !String(rawValue).trim()) throw new Error('Value is required.');
+  const hash = await sha256Hex(rawValue);
+  const masked = maskValue(kind, rawValue);
+  const sb = getSupabase();
+  if (sb) {
+    const { data, error } = await sb.from('payment_identifiers').insert({ seller_id: sellerId, kind, masked_value: masked, value_hash: hash }).select('id, kind, masked_value, created_at').single();
+    if (error) throw error;
+    return { id: data.id, kind: data.kind, maskedValue: data.masked_value, createdAt: data.created_at };
+  }
+  const item = { id: `pi-${Date.now()}`, sellerId, kind, maskedValue: masked, valueHash: hash, createdAt: new Date().toISOString() };
+  MOCK_PAYMENT_IDENTIFIERS.push(item);
+  return respond(item);
+}
+
+export async function removePaymentIdentifier(id) {
+  const sb = getSupabase();
+  if (sb) {
+    const { error } = await sb.from('payment_identifiers').delete().eq('id', id);
+    if (error) throw error;
+    return { ok: true };
+  }
+  const idx = MOCK_PAYMENT_IDENTIFIERS.findIndex((x) => x.id === id);
+  if (idx >= 0) MOCK_PAYMENT_IDENTIFIERS.splice(idx, 1);
+  return respond({ ok: true });
+}
+
+export async function matchPaymentIdentifier(sellerId, transactionRef) {
+  if (!transactionRef) return false;
+  const hash = await sha256Hex(transactionRef);
+  const sb = getSupabase();
+  if (sb) {
+    const { data, error } = await sb.from('payment_identifiers').select('value_hash').eq('seller_id', sellerId);
+    if (error) throw error;
+    return (data || []).some((row) => row.value_hash === hash);
+  }
+  return MOCK_PAYMENT_IDENTIFIERS.some((x) => x.sellerId === sellerId && x.valueHash === hash);
+}
+
 /* ---------- Orders (seller dashboard) ---------- */
 
 /**

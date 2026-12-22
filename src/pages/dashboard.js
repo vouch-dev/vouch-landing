@@ -28,6 +28,10 @@ import {
   listOrders,
   listReports,
   listOnboardingSteps,
+  updateSellerProfile,
+  listPaymentIdentifiers,
+  addPaymentIdentifier,
+  removePaymentIdentifier,
 } from '../lib/api.js';
 import { useSession, canAccess } from '../lib/auth.js';
 import { formatRs, formatDate, formatDateTime, TIER_LABELS } from '../lib/format.js';
@@ -816,11 +820,7 @@ function renderProfilePreview(seller) {
           'div',
           { class: 'ops-actions' },
           h('a', { class: 'btn btn--secondary btn--sm', href: `/seller/${seller.handle}`, 'data-link': '' }, 'View live profile page'),
-          h(
-            'button',
-            { class: 'btn btn--ghost btn--sm', type: 'button', onClick: () => showToast('Profile editing is not live yet. Sample only.', { tone: 'neutral' }) },
-            'Edit profile'
-          )
+          h('button', { class: 'btn btn--ghost btn--sm', type: 'button', onClick: () => document.getElementById('profile-edit')?.scrollIntoView({ behavior: 'smooth' }) }, 'Edit profile')
         ),
       ],
     }),
@@ -847,6 +847,113 @@ function renderProfilePreview(seller) {
       ],
     }),
   ];
+
+  const editCard = Card({
+    title: 'Edit profile and payment identifiers',
+    description: 'Changes save to your seller record. Payment identifiers are stored hashed and shown masked.',
+    children: h('div', { id: 'profile-edit', class: 'ops-form' },
+      h('div', { class: 'ops-form__row' },
+        h('label', { class: 'field__label' }, 'Display name'),
+        Input({ id: 'profile-display-name', value: seller.handle, placeholder: 'Display name' })
+      ),
+      h('div', { class: 'ops-form__row' },
+        h('label', { class: 'field__label' }, 'Category'),
+        Input({ id: 'profile-category', value: seller.category, placeholder: 'Category' })
+      ),
+      h('div', { class: 'ops-form__row' },
+        h('label', { class: 'field__label' }, 'City'),
+        Input({ id: 'profile-city', placeholder: 'City' })
+      ),
+      h('div', { class: 'ops-form__row' },
+        h('label', { class: 'field__label' }, 'Short bio'),
+        Input({ id: 'profile-bio', placeholder: 'Short bio' })
+      ),
+      h('div', { class: 'ops-form__row' },
+        h('label', { class: 'field__label' }, 'Shop link'),
+        Input({ id: 'profile-shop-link', placeholder: 'https://...' })
+      ),
+      h('div', { class: 'ops-actions' },
+        Button({
+          label: 'Save profile',
+          variant: 'primary',
+          onClick: async () => {
+            try {
+              await updateSellerProfile(seller.id, {
+                displayName: document.getElementById('profile-display-name')?.value || '',
+                category: document.getElementById('profile-category')?.value || seller.category,
+                city: document.getElementById('profile-city')?.value || '',
+                bio: document.getElementById('profile-bio')?.value || '',
+                shopLink: document.getElementById('profile-shop-link')?.value || '',
+              });
+              showToast('Profile saved.', { tone: 'ok' });
+            } catch (err) {
+              showToast(err?.message || 'Could not save profile.', { tone: 'danger' });
+            }
+          },
+        })
+      ),
+      h('hr'),
+      h('h3', { class: 'ops-strong' }, 'Payment identifiers'),
+      h('p', { class: 'ops-muted' }, 'Stored hashed. Only masked values are shown.'),
+      h('div', { class: 'ops-form__row' },
+        h('label', { class: 'field__label' }, 'Kind'),
+        h('select', { id: 'payment-kind', class: 'input' }, h('option', { value: 'upi' }, 'UPI ID'), h('option', { value: 'phone' }, 'Phone'))
+      ),
+      h('div', { class: 'ops-form__row' },
+        h('label', { class: 'field__label' }, 'Value'),
+        Input({ id: 'payment-value', placeholder: 'UPI ID or phone' })
+      ),
+      h('div', { class: 'ops-actions' },
+        Button({
+          label: 'Add payment identifier',
+          variant: 'secondary',
+          onClick: async () => {
+            try {
+              await addPaymentIdentifier(
+                seller.id,
+                document.getElementById('payment-kind')?.value || 'upi',
+                document.getElementById('payment-value')?.value || ''
+              );
+              showToast('Payment identifier added.', { tone: 'ok' });
+              const valueInput = document.getElementById('payment-value');
+              if (valueInput) valueInput.value = '';
+              await refreshPaymentIdentifiers(seller.id);
+            } catch (err) {
+              showToast(err?.message || 'Could not add identifier.', { tone: 'danger' });
+            }
+          },
+        })
+      ),
+      h('div', { id: 'payment-identifier-list' })
+    )
+  });
+
+  async function refreshPaymentIdentifiers(sellerId) {
+    const host = document.getElementById('payment-identifier-list');
+    if (!host) return;
+    try {
+      const items = await listPaymentIdentifiers(sellerId);
+      host.replaceChildren(
+        ...(items.length
+          ? items.map((item) =>
+              h('div', { class: 'ops-row' },
+                h('span', {}, `${item.kind.toUpperCase()} · ${item.maskedValue}`),
+                Button({ label: 'Remove', variant: 'ghost', size: 'sm', onClick: async () => {
+                  await removePaymentIdentifier(item.id);
+                  showToast('Removed.', { tone: 'neutral' });
+                  await refreshPaymentIdentifiers(sellerId);
+                } })
+              )
+            )
+          : [h('p', { class: 'ops-muted' }, 'No payment identifiers yet.')])
+      );
+    } catch (err) {
+      host.replaceChildren(h('p', { class: 'ops-muted' }, err?.message || 'Could not load.'));
+    }
+  }
+  refreshPaymentIdentifiers(seller.id);
+
+  main.push(editCard);
 
   const rail = [
     Card({
