@@ -1,3 +1,13 @@
+import {
+  PRIMARY_CTA,
+  CTA_COPY,
+  TALLY_FORM_ID,
+  TALLY_SCRIPT_SRC,
+  tallyCtaUrl,
+  tallyHiddenFields,
+  appCtaUrl,
+} from './src/config/cta.ts';
+
 (function () {
   'use strict';
 
@@ -444,11 +454,40 @@
     });
   });
 
-  /* ---------- Waitlist: Tally popup ---------- */
-  var TALLY_FORM_ID = 'gbAxGD';
-  var TALLY_SCRIPT_SRC = 'https://tally.so/widgets/embed.js';
-  var TALLY_FALLBACK_URL = 'https://tally.so/r/' + TALLY_FORM_ID;
-  var waitlistLinks = $$('a[data-waitlist]');
+  /* ---------- Primary CTA and Tally popup (src/config/cta.ts) ---------- */
+  var ctaLinks = $$('a[data-waitlist]');
+  var copy = CTA_COPY[PRIMARY_CTA];
+  var tallyHidden = tallyHiddenFields(window.location.search);
+  var taggedFallback = tallyCtaUrl(window.location.search);
+  var appHref = appCtaUrl(window.location.search);
+  var waitlistLinks = [];
+
+  ctaLinks.forEach(function (a) {
+    if (PRIMARY_CTA === 'app') {
+      a.href = appHref;
+      a.textContent = copy.primaryLabel;
+    } else {
+      a.href = taggedFallback;
+      a.textContent = copy.waitlistLabel;
+    }
+  });
+
+  if (PRIMARY_CTA === 'app') {
+    /* The header CTA is the nav "Sign in". Add the small secondary waitlist
+       link under the main CTA in the landing join section. */
+    var joinCta = $('.waitlist a[data-waitlist]');
+    if (joinCta && copy.showSecondaryWaitlist) {
+      var secondary = document.createElement('a');
+      secondary.className = 'waitlist-secondary';
+      secondary.setAttribute('data-waitlist-secondary', '');
+      secondary.href = taggedFallback;
+      secondary.textContent = copy.secondaryWaitlistLabel;
+      joinCta.insertAdjacentElement('afterend', secondary);
+      waitlistLinks.push(secondary);
+    }
+  } else {
+    waitlistLinks = ctaLinks.slice();
+  }
 
   if (waitlistLinks.length) {
     var pageParams = new URLSearchParams(window.location.search);

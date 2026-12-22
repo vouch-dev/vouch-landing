@@ -1,0 +1,167 @@
+/* Vouch design tokens. Shared by app pages and the /_components page.
+   Light and dark themes. Values match the landing page and FRAMEWORK.md section 5. */
+
+:root,
+[data-theme="light"] {
+  /* Surfaces and text */
+  --bg: #FAFAFA;
+  --surface: #FFFFFF;
+  --surface-2: #F5F5F7;
+  --ink: #1D1D1F;
+  --ink-2: #3A3A3C;
+  --muted: #5E5E63;
+  --line: #E5E5EA;
+  --line-strong: #D5D5DB;
+
+  /* Accent */
+  --accent: #3B5BFF;
+  --accent-solid: #3B5BFF;
+  --accent-on: #FFFFFF;
+  --accent-soft: #EEF1FF;
+  --focus: #3B5BFF;
+
+  /* Semantic */
+  --ok: #1A7F4B;
+  --ok-bg: #F2FAF5;
+  --ok-line: rgba(26, 127, 75, .24);
+  --danger: #B42318;
+  --danger-solid: #B42318;
+  --danger-on: #FFFFFF;
+  --danger-bg: #FEF5F4;
+  --danger-line: rgba(180, 35, 24, .22);
+  --warn: #8A5A00;
+  --warn-bg: #FFF8E8;
+  --warn-line: rgba(138, 90, 0, .24);
+  --info: #2743CC;
+  --info-bg: #EEF1FF;
+  --info-line: rgba(59, 91, 255, .22);
+
+  /* Trust tiers: background, text, border */
+  --tier-gold-bg: #FFE08A;
+  --tier-gold-ink: #3D2E00;
+  --tier-gold-line: #E7C45E;
+  --tier-silver-bg: #D9DEE8;
+  --tier-silver-ink: #232A36;
+  --tier-silver-line: #BFC7D6;
+  --tier-bronze-bg: #F7DCC8;
+  --tier-bronze-ink: #48270F;
+  --tier-bronze-line: #E4BEA2;
+  --tier-verified-bg: #E4E4E9;
+  --tier-verified-ink: #2A2A2E;
+  --tier-verified-line: #CFCFD8;
+  --tier-unverified-bg: #F5F5F7;
+  --tier-unverified-ink: #4A4A50;
+  --tier-unverified-line: #D5D5DB;
+
+  /* Segmented control */
+  --seg-bg: #E8E8ED;
+  --seg-pill: #FFFFFF;
+
+  /* Overlay */
+  --overlay: rgba(29, 29, 31, .42);
+
+  /* Shadow */
+  --shadow-panel: 0 1px 2px rgba(0, 0, 0, .04), 0 24px 48px -28px rgba(29, 29, 31, .22);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, .04), 0 10px 24px -16px rgba(29, 29, 31, .18);
+}
+
+[data-theme="dark"] {
+  --bg: #0C0C0E;
+  --surface: #161618;
+  --surface-2: #1C1C1F;
+  --ink: #F5F5F7;
+  --ink-2: #D2D2D7;
+  --muted: #A1A1A6;
+  --line: #26262A;
+  --line-strong: #37373C;
+
+  --accent: #7C93FF;
+  --accent-solid: #3B5BFF;
+  --accent-on: #FFFFFF;
+  --accent-soft: #191D33;
+  --focus: #7C93FF;
+
+  --ok: #4ADE80;
+  --ok-bg: #10261A;
+  --ok-line: rgba(74, 222, 128, .25);
+  --danger: #FF7A6E;
+  --danger-solid: #C93A2E;
+  --danger-on: #FFFFFF;
+  --danger-bg: #2A1412;
+  --danger-line: rgba(255, 122, 110, .28);
+  --warn: #F2C14E;
+  --warn-bg: #2A2210;
+  --warn-line: rgba(242, 193, 78, .25);
+  --info: #9DB0FF;
+  --info-bg: #141830;
+  --info-line: rgba(124, 147, 255, .28);
+
+  --tier-gold-bg: #3D3216;
+  --tier-gold-ink: #FFE08A;
+  --tier-gold-line: #6B5720;
+  --tier-silver-bg: #262B35;
+  --tier-silver-ink: #D9DEE8;
+  --tier-silver-line: #3E4656;
+  --tier-bronze-bg: #37251A;
+  --tier-bronze-ink: #F7DCC8;
+  --tier-bronze-line: #5E3E2A;
+  --tier-verified-bg: #25252A;
+  --tier-verified-ink: #E4E4E9;
+  --tier-verified-line: #3A3A41;
+  --tier-unverified-bg: #1C1C1F;
+  --tier-unverified-ink: #B8B8BE;
+  --tier-unverified-line: #37373C;
+
+  --seg-bg: #202024;
+  --seg-pill: #303036;
+
+  --overlay: rgba(0, 0, 0, .62);
+
+  --shadow-panel: 0 1px 2px rgba(0, 0, 0, .3), 0 30px 60px -30px rgba(0, 0, 0, .7);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 28px -18px rgba(0, 0, 0, .55);
+}
+
+:root,
+[data-theme="light"],
+[data-theme="dark"] {
+  /* Type: the landing page font stack and the app scale 14, 16, 17, 20, 24, 32, 52 */
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --text-xs: 13px;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-md: 17px;
+  --text-lg: 20px;
+  --text-xl: 24px;
+  --text-2xl: 32px;
+  --text-3xl: 52px;
+  --leading-tight: 1.15;
+  --leading-snug: 1.35;
+  --leading-normal: 1.55;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  /* Radius */
+  --radius-xs: 8px;
+  --radius-control: 14px;
+  --radius-card: 18px;
+  --radius-panel: 22px;
+  --radius-pill: 999px;
+
+  /* Motion: state changes only, 200 to 350 ms */
+  --dur-fast: 200ms;
+  --dur-mid: 250ms;
+  --dur-slow: 350ms;
+  --ease: cubic-bezier(.16, 1, .3, 1);
+
+  /* Layout */
+  --target: 44px;
+  --header-h: 64px;
+  --content-max: 1120px;
+}

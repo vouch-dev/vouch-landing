@@ -1,0 +1,130 @@
+/* Styles for the hidden /_components page only. */
+
+html, body { margin: 0; padding: 0; }
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--ink);
+  line-height: var(--leading-normal);
+}
+
+.page-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 12px 24px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.page-title { margin: 0; font-size: var(--text-lg); font-weight: 600; letter-spacing: -0.01em; }
+.page-sub { margin: 2px 0 0; font-size: var(--text-xs); color: var(--muted); }
+.page-bar__right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+.page-wrap { max-width: 1280px; margin: 0 auto; padding: 24px; }
+
+.toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 32px;
+}
+.toc a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  text-decoration: none;
+}
+.toc a:hover { border-color: var(--accent); color: var(--ink); }
+
+.section { margin-bottom: 48px; }
+.section__head { margin-bottom: 12px; }
+.section__title { margin: 0; font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.02em; }
+.section__note { margin: 4px 0 0; font-size: var(--text-sm); color: var(--muted); }
+
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+@media (max-width: 900px) {
+  .theme-grid { grid-template-columns: 1fr; }
+}
+
+.ui-root.theme-frame {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--bg);
+  color: var(--ink);
+  padding: 16px;
+  min-width: 0;
+}
+.theme-frame__label {
+  display: inline-block;
+  margin-bottom: 12px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--muted);
+}
+.demo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.demo-col { display: flex; flex-direction: column; gap: 12px; }
+.demo-block { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.demo-block:last-child { margin-bottom: 0; }
+.demo-label { font-size: var(--text-xs); font-weight: 600; color: var(--muted); }
+.demo-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 520px) {
+  .page-wrap { padding: 16px; }
+  .demo-grid-2 { grid-template-columns: 1fr; }
+}
+
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+.swatch {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+  background: var(--surface);
+}
+.swatch__chip { height: 44px; border-bottom: 1px solid var(--line); }
+.swatch__meta { padding: 6px 8px; font-size: 11px; line-height: 1.35; }
+.swatch__name { display: block; font-weight: 600; color: var(--ink); }
+.swatch__value { color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+.type-row { display: flex; align-items: baseline; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.type-row:last-child { border-bottom: 0; }
+.type-row__label { flex: none; width: 56px; font-size: var(--text-xs); color: var(--muted); }
+.type-row__sample { color: var(--ink); margin: 0; }
+
+.metric-row { display: flex; gap: 12px; flex-wrap: wrap; }
+.metric-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+.metric-chip strong { font-size: var(--text-sm); color: var(--ink); font-weight: 600; }
