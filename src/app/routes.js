@@ -6,6 +6,7 @@ import { getSeller, getConfirmation, getConfirmationByToken } from '../lib/api.j
 import { signinExtra, joinExtra, confirmExtra, checkEmailExtra } from '../pages/extras.js';
 import { renderLookupPage } from '../pages/lookup.js';
 import { renderReportPage } from '../pages/report.js';
+import { renderHowItWorksPage, renderTiersPage, renderRulesPage, renderThanksPage } from '../pages/content.js';
 import { renderSellerPage } from '../pages/seller.js';
 import { renderCommunityPage } from '../pages/community.js';
 import { renderThreadPage } from '../pages/thread.js';
@@ -52,18 +53,18 @@ export const ROUTES = [
   {
     path: '/thanks',
     title: 'Thanks for joining',
-    description: 'Waitlist thank-you page. Static text with sample content.',
+    description: 'Waitlist thank-you page.',
     layout: 'marketing',
     access: 'public',
-    load: async () => ({ ok: true }),
+    render: () => renderThanksPage(),
   },
   {
     path: '/how-it-works',
     title: 'How it works',
-    description: 'Four-step explainer: look up, pay, confirm, review. Static text.',
+    description: 'Four steps: look up, pay, confirm, review.',
     layout: 'marketing',
     access: 'public',
-    load: async () => ({ ok: true }),
+    render: () => renderHowItWorksPage(),
   },
   {
     path: '/tiers',
@@ -71,16 +72,15 @@ export const ROUTES = [
     description: 'Verified, Bronze, Silver and Gold. Tiers come from deliveries, time and disputes, never from a payment.',
     layout: 'marketing',
     access: 'public',
-    flag: 'tiers',
-    load: async () => ({ ok: true }),
+    render: () => renderTiersPage(),
   },
   {
     path: '/rules',
     title: 'Community and report rules',
-    description: 'Short, plain rules for posts, reports and seller replies. Static text.',
+    description: 'Short, plain rules for posts, reports and seller replies.',
     layout: 'marketing',
     access: 'public',
-    load: async () => ({ ok: true }),
+    render: () => renderRulesPage(),
   },
 
   /* App */

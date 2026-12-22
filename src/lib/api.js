@@ -15,6 +15,7 @@ import { ONBOARDING_STEPS } from '../mock/onboarding.js';
 import { getSupabase } from './supabase.js';
 import { isAllowedPost } from './contentFilter.js';
 import { createRateLimiter } from './rateLimit.js';
+import { calculateTier } from './tiers.js';
 
 /** Fake network delay in milliseconds. */
 const DELAY_MS = 320;
@@ -488,6 +489,7 @@ export async function setVerificationStatus(sellerId, { status, notes = null, by
       const { data, error } = await sb.from('seller_verifications').update({ status, notes, verified_at: verifiedAt, verified_by: verifiedBy, updated_at: now }).eq('id', existing.id).select('*').single();
       if (error) throw error;
       await sb.from('audit_log').insert({ actor_id: null, action: `verification_${status}`, target: sellerId, reason: notes || null });
+      try { await recomputeSellerTier(sellerId); } catch { /* best effort */ }
       return { id: data.id, sellerId: data.seller_id, status: data.status, notes: data.notes, scheduledAt: data.scheduled_at, verifiedAt: data.verified_at, verifiedBy: data.verified_by };
     }
     const { data, error } = await sb.from('seller_verifications').insert({ seller_id: sellerId, status, notes, verified_at: verifiedAt, verified_by: verifiedBy }).select('*').single();
@@ -652,6 +654,7 @@ export async function submitConfirmation(token, status) {
       // Best effort: the confirmation is still recorded.
     }
   }
+  try { await recomputeSellerTier(data.seller_id); } catch { /* best effort */ }
   return data
     ? { token: data.token, status: data.status, ok: true }
     : { token, status: 'already_submitted', ok: false };
@@ -813,6 +816,29 @@ export async function getEvidenceSignedUrl(storagePath, expiresIn = 60) {
   const { data, error } = await sb.storage.from('evidence').createSignedUrl(storagePath, expiresIn);
   if (error) throw error;
   return data?.signedUrl || null;
+}
+
+/* ---------- Tier recompute (Phase 9.5) ---------- */
+
+export async function recomputeSellerTier(sellerId) {
+  const sb = getSupabase();
+  if (!sb) return null;
+  const { data: seller } = await sb.from('sellers').select('*').eq('id', sellerId).maybeSingle();
+  if (!seller) return null;
+  const { data: confs } = await sb.from('confirmations').select('buyer_contact,buyer_id').eq('seller_id', sellerId).eq('status', 'confirmed');
+  const { data: reps } = await sb.from('reports').select('id,status').eq('seller_id', sellerId);
+  const confirmed = (confs || []).length;
+  const distinctBuyers = new Set((confs || []).map((c) => c.buyer_contact || c.buyer_id)).size;
+  const activeSince = seller.active_since ? new Date(seller.active_since) : new Date(seller.created_at);
+  const daysActive = Math.max(0, Math.floor((Date.now() - activeSince.getTime()) / (24 * 60 * 60 * 1000)));
+  const total = (confs || []).length + (reps || []).length;
+  const disputeRate = total > 0 ? ((reps || []).length / total) * 100 : 0;
+  const openHardDisputes = (reps || []).filter((r) => r.status !== 'resolved' && r.status !== 'closed').length;
+  const { data: ver } = await sb.from('seller_verifications').select('status').eq('seller_id', sellerId).maybeSingle();
+  const identityVerified = ver?.status === 'verified';
+  const tier = calculateTier({ confirmedDeliveries: confirmed, distinctBuyers, daysActive, disputeRate, openHardDisputes, identityVerified });
+  await sb.from('sellers').update({ tier, confirmed_deliveries: confirmed, dispute_rate: disputeRate, open_disputes: openHardDisputes }).eq('id', sellerId);
+  return tier;
 }
 
 /* ---------- Phase 9: community ---------- */
