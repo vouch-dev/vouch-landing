@@ -1,7 +1,4 @@
 /* ============ Legal pages (privacy, terms) ============ */
-:root { --ph: #FFF0B3; }
-:root[data-theme="dark"] { --ph: #5A4A00; }
-
 .legal { padding: 64px 0 80px; }
 .legal-wrap { max-width: 760px; margin: 0 auto; padding: 0 24px; }
 .legal h1 {
@@ -22,7 +19,6 @@
 .legal table { border-collapse: collapse; width: 100%; min-width: 520px; font-size: 15px; line-height: 1.5; }
 .legal th, .legal td { text-align: left; vertical-align: top; padding: 12px 16px 12px 0; border-bottom: 1px solid var(--line); }
 .legal th { color: var(--muted); font-weight: 500; border-top: 1px solid var(--line); }
-.legal .ph { background: var(--ph); color: var(--ink); padding: 0 4px; border-radius: 4px; }
 
 @media (max-width: 640px) {
   .legal { padding: 44px 0 64px; }

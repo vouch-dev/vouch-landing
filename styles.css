@@ -431,6 +431,7 @@ h2 {
 .stat-head, .stat-row { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
 .stat-head span, .stat-row span { color: var(--muted); }
 .stat-head b, .stat-row b { font-weight: 600; letter-spacing: -.01em; text-align: right; font-variant-numeric: tabular-nums; }
+.stat-note { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); text-align: right; }
 .bar { height: 6px; margin-top: 9px; border-radius: 999px; background: var(--line); overflow: hidden; }
 .bar-fill {
   display: block; height: 100%; width: 0;
@@ -597,6 +598,7 @@ h2 {
 .audience-card:hover .audience-icon { transform: translateY(-2px) rotate(-4deg) scale(1.05); }
 .audience-card h2 { font-size: clamp(1.6rem, 2.6vw, 1.9rem); line-height: 1.1; letter-spacing: -.03em; }
 .audience-card p { max-width: 440px; margin-top: 14px; font-size: 17px; line-height: 1.6; color: var(--muted); }
+.audience-cta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
 
 /* ============ FAQ ============ */
 .section--faq { padding-top: clamp(72px, 8vw, 104px); }
@@ -720,4 +722,10 @@ h2 {
   }
   .js [data-reveal] { opacity: 1; transform: none; }
   .hero-title .line > span { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-title .line > span { transform: none; animation: none; }
+  .hero-lead, .cat, .lookup, .join-icon { animation: none; opacity: 1; transform: none; }
+  .js [data-reveal] { opacity: 1; transform: none; }
 }
