@@ -1,0 +1,125 @@
+-- Part 0: real magic-link auth with buyer, seller and admin roles.
+-- Apply in Supabase SQL Editor (or via Supabase CLI) to the public schema.
+
+create extension if not exists pgcrypto;
+
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  email text not null,
+  role text not null default 'buyer' check (role in ('buyer', 'seller', 'admin')),
+  display_name text,
+  consented_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.invites (
+  email text primary key,
+  role text not null default 'buyer' check (role in ('buyer', 'seller', 'admin')),
+  used_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+alter table public.profiles enable row level security;
+alter table public.invites enable row level security;
+
+-- No client inserts into profiles; the trigger creates them.
+drop policy if exists "profiles no client insert" on public.profiles;
+create policy "profiles no client insert"
+on public.profiles
+for insert
+with check (false);
+
+-- Users read only their own profile. Admins read all.
+create or replace function public.is_admin()
+returns boolean
+language sql
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.profiles where id = auth.uid() and role = 'admin'
+  );
+$$;
+
+drop policy if exists "profiles select" on public.profiles;
+create policy "profiles select"
+on public.profiles
+for select
+using (auth.uid() = id or public.is_admin());
+
+-- Users update their own profile but cannot change role.
+drop policy if exists "profiles update" on public.profiles;
+create policy "profiles update"
+on public.profiles
+for update
+using (auth.uid() = id or public.is_admin())
+with check (
+  public.is_admin()
+  or (auth.uid() = id and role = (select p.role from public.profiles p where p.id = auth.uid()))
+);
+
+-- Invites are managed only in the database (service role / dashboard).
+drop policy if exists "invites no client access" on public.invites;
+create policy "invites no client access"
+on public.invites
+for all
+using (false)
+with check (false);
+
+-- Server-side invite lookup without exposing the table.
+create or replace function public.check_invite(p_email text)
+returns table(role text, used_at timestamptz)
+language sql
+security definer
+set search_path = public
+as $$
+  select i.role, i.used_at
+  from public.invites i
+  where lower(i.email) = lower(trim(p_email));
+$$;
+
+grant execute on function public.check_invite(text) to anon, authenticated;
+
+-- Server-side profile creation from the invite. Role comes from invites, not client metadata.
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_invite public.invites%rowtype;
+  v_role text := 'buyer';
+  v_consented timestamptz;
+begin
+  select * into v_invite
+  from public.invites
+  where lower(email) = lower(new.email);
+
+  if not found then
+    raise exception 'Email is not on the pilot invite list.';
+  end if;
+
+  if v_invite.role in ('buyer', 'seller', 'admin') then
+    v_role := v_invite.role;
+  end if;
+
+  v_consented := nullif(new.raw_user_meta_data->>'consented_at', '');
+
+  insert into public.profiles (id, email, role, display_name, consented_at)
+  values (new.id, new.email, v_role, new.email, v_consented)
+  on conflict (id) do nothing;
+
+  update public.invites
+  set used_at = coalesce(used_at, now())
+  where lower(email) = lower(new.email);
+
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+after insert on auth.users
+for each row execute function public.handle_new_user();
