@@ -76,6 +76,23 @@ export async function searchSellers(query = '') {
 }
 
 /**
+ * Get the seller owned by a profile (real backend). Returns null when none.
+ * @param {string} ownerId
+ * @returns {Promise<import('./types.js').Seller | null>}
+ */
+export async function getSellerByOwner(ownerId) {
+  const sb = getSupabase();
+  if (sb) {
+    if (!ownerId) return null;
+    const { data, error } = await sb.from('sellers').select('*').eq('owner_id', ownerId).maybeSingle();
+    if (error) throw error;
+    return mapSeller(data);
+  }
+  // Mock mode: fall back to the sample seller.
+  return respond(SELLERS[0] || null);
+}
+
+/**
  * Get one seller by handle. Returns null when there is no match.
  * @param {string} handle
  * @returns {Promise<import('./types.js').Seller | null>}
@@ -401,14 +418,22 @@ export async function listPaymentIdentifiers(sellerId) {
 
 export async function addPaymentIdentifier(sellerId, kind, rawValue) {
   if (!rawValue || !String(rawValue).trim()) throw new Error('Value is required.');
-  const hash = await sha256Hex(rawValue);
-  const masked = maskValue(kind, rawValue);
   const sb = getSupabase();
   if (sb) {
-    const { data, error } = await sb.from('payment_identifiers').insert({ seller_id: sellerId, kind, masked_value: masked, value_hash: hash }).select('id, kind, masked_value, created_at').single();
+    // Hashing and masking happen on the server via a SECURITY DEFINER RPC.
+    // The raw value is never stored or returned.
+    const { data, error } = await sb.rpc('add_payment_identifier', {
+      p_seller_id: sellerId,
+      p_kind: kind,
+      p_value: String(rawValue).trim(),
+    });
     if (error) throw error;
-    return { id: data.id, kind: data.kind, maskedValue: data.masked_value, createdAt: data.created_at };
+    const row = Array.isArray(data) ? data[0] : data;
+    if (!row) throw new Error('Could not add payment identifier.');
+    return { id: row.id, kind: row.kind, maskedValue: row.masked_value, createdAt: row.created_at };
   }
+  const masked = maskValue(kind, rawValue);
+  const hash = await sha256Hex(rawValue);
   const item = { id: `pi-${Date.now()}`, sellerId, kind, maskedValue: masked, valueHash: hash, createdAt: new Date().toISOString() };
   MOCK_PAYMENT_IDENTIFIERS.push(item);
   return respond(item);
@@ -428,13 +453,16 @@ export async function removePaymentIdentifier(id) {
 
 export async function matchPaymentIdentifier(sellerId, transactionRef) {
   if (!transactionRef) return false;
-  const hash = await sha256Hex(transactionRef);
   const sb = getSupabase();
   if (sb) {
-    const { data, error } = await sb.from('payment_identifiers').select('value_hash').eq('seller_id', sellerId);
+    const { data, error } = await sb.rpc('match_payment_identifier', {
+      p_seller_id: sellerId,
+      p_value: String(transactionRef).trim(),
+    });
     if (error) throw error;
-    return (data || []).some((row) => row.value_hash === hash);
+    return Boolean(data);
   }
+  const hash = await sha256Hex(transactionRef);
   return MOCK_PAYMENT_IDENTIFIERS.some((x) => x.sellerId === sellerId && x.valueHash === hash);
 }
 

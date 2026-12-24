@@ -25,6 +25,7 @@ import { ReplyDrawer } from '../components/domain/ReplyDrawer.js';
 import { OrderStatusBadge, ReportStatusBadge } from '../components/domain/StatusBadge.js';
 import {
   getSeller,
+  getSellerByOwner,
   listOrders,
   listReports,
   listOnboardingSteps,
@@ -799,21 +800,33 @@ export function renderSellerProfilePage() {
         await wait(320);
         throw new Error('Sample error');
       }
-      const seller = forced === 'empty' ? null : await getSeller(SELLER_HANDLE);
+      let seller = null;
+      if (forced !== 'empty') {
+        const session = useSession();
+        const sbSeller = session.signedIn && session.user ? await getSellerByOwner(session.user.id) : null;
+        seller = sbSeller || (await getSeller(SELLER_HANDLE));
+      }
       if (!seller) {
         page.replaceChildren(
           head(),
           EmptyState({
             icon: '?',
-            title: 'Profile preview is empty',
-            description: 'No sample seller profile loaded. Try again from the dashboard.',
+            title: 'No seller profile linked',
+            description: 'Your account has no seller record yet. Ask an admin to link one, then reload.',
             actionLabel: 'Back to overview',
             onAction: () => go('/dashboard'),
           })
         );
         return;
       }
-      page.replaceChildren(head(), renderProfilePreview(seller));
+      // Keep the page head link in sync with the resolved seller.
+      const dynamicHead = () =>
+        pageHead({
+          title,
+          description: 'This is what buyers see when they look you up, with your badge and QR preview. Sample screen only.',
+          actions: h('a', { class: 'btn btn--secondary', href: `/seller/${seller.handle}`, 'data-link': '' }, 'Open public profile'),
+        });
+      page.replaceChildren(dynamicHead(), renderProfilePreview(seller));
     } catch {
       page.replaceChildren(head(), errorState(() => load()));
     }
@@ -905,7 +918,10 @@ function renderProfilePreview(seller) {
         Button({
           label: 'Save profile',
           variant: 'primary',
-          onClick: async () => {
+          onClick: async (event) => {
+            const btn = event.currentTarget;
+            const originalLabel = btn?.querySelector('.btn__label')?.textContent || 'Save profile';
+            if (btn) { btn.disabled = true; const lbl = btn.querySelector('.btn__label'); if (lbl) lbl.textContent = 'Saving...'; }
             try {
               await updateSellerProfile(seller.id, {
                 displayName: document.getElementById('profile-display-name')?.value || '',
@@ -917,6 +933,8 @@ function renderProfilePreview(seller) {
               showToast('Profile saved.', { tone: 'ok' });
             } catch (err) {
               showToast(err?.message || 'Could not save profile.', { tone: 'danger' });
+            } finally {
+              if (btn) { btn.disabled = false; const lbl = btn.querySelector('.btn__label'); if (lbl) lbl.textContent = originalLabel; }
             }
           },
         })
@@ -936,7 +954,10 @@ function renderProfilePreview(seller) {
         Button({
           label: 'Add payment identifier',
           variant: 'secondary',
-          onClick: async () => {
+          onClick: async (event) => {
+            const btn = event.currentTarget;
+            const originalLabel = btn?.querySelector('.btn__label')?.textContent || 'Add payment identifier';
+            if (btn) { btn.disabled = true; const lbl = btn.querySelector('.btn__label'); if (lbl) lbl.textContent = 'Adding...'; }
             try {
               await addPaymentIdentifier(
                 seller.id,
@@ -949,6 +970,8 @@ function renderProfilePreview(seller) {
               await refreshPaymentIdentifiers(seller.id);
             } catch (err) {
               showToast(err?.message || 'Could not add identifier.', { tone: 'danger' });
+            } finally {
+              if (btn) { btn.disabled = false; const lbl = btn.querySelector('.btn__label'); if (lbl) lbl.textContent = originalLabel; }
             }
           },
         })

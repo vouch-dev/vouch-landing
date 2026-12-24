@@ -6,6 +6,7 @@ import {
   tallyCtaUrl,
   tallyHiddenFields,
   appCtaUrl,
+  TALLY_FALLBACK_URL,
 } from './src/config/cta.ts';
 
 (function () {

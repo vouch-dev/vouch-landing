@@ -4,7 +4,7 @@ What exists in the app right now, how to open each part, and how to use it.
 Everything here is based on the code in this repo and on a browser check of every route.
 All app data is sample data. Nothing is saved and nothing is sent to a server.
 
-Last checked: 21 Dec 2026 on branch `phase-6-5-handover` (worktree with Phases 3–6 changes).
+Last checked: 22 Dec 2026 on branch `phase-9-5-core` (Phase 9.5 core work).
 
 ---
 
@@ -24,23 +24,23 @@ A wrong role gets a "Sign in to continue" panel. It is a stub guard, not a redir
 | `/` | Real landing page (production). Includes the waitlist CTA. | public | Works (production page) |
 | `/privacy` | Real privacy notice page (still has draft placeholders). | public | Works (production page) |
 | `/terms` | Real terms page (still has draft placeholders). | public | Works (production page) |
-| `/thanks` | Waitlist thank-you stub. | public | Coming soon |
-| `/how-it-works` | Four-step explainer stub. | public | Coming soon |
-| `/tiers` | Trust tier table stub. Feature flag `tiers` is off. | public | Coming soon |
-| `/rules` | Community and report rules stub. | public | Coming soon |
+| `/thanks` | Waitlist thank-you page with static content. | public | Works (static) |
+| `/how-it-works` | Four-step explainer. | public | Works (static) |
+| `/tiers` | Trust tier table. Feature flag `tiers` is on. | public | Works (static) |
+| `/rules` | Community and report rules. | public | Works (static) |
 | `/lookup` | Search sellers by handle or category, sample chips, result cards, no-match state, `?q=` linkable search. | public | Works (sample data) |
 | `/seller/:handle` | Seller trust profile: header, 4 stats, tier progress, recent verified deliveries, badge/QR placeholder, share button, community preview. | public | Works (sample data) |
-| `/seller/:handle/report` | Report form stub. No report stepper or submit exists. Visitor sees the sign-in panel. Signed-in roles see ComingSoon. | signed in | Coming soon |
+| `/seller/:handle/report` | Four-step report filing flow with payment proof, description, evidence upload and review. | signed in | Works (sample + Supabase when configured) |
 | `/community` | Feed with Discussion/Verified lanes, category chips, seller filter, sort, load more, composer, Helpful, post menu. | public (posting needs any signed-in role) | Works (sample data, local state) |
 | `/community/:id` | One thread: post, replies with collapsible branch, seller reply style, reply box. Use a sample id such as `p-3001`. | public (reply needs any signed-in role) | Works (sample data, local state) |
 | `/signin` | Email field and "Send magic link" button. Submit does nothing. ComingSoon panel under it. | public | Partly (sample UI) |
 | `/signin/check-email` | "Check your inbox" stub. | public | Coming soon |
 | `/join` | Buyer/Seller radio cards and Continue button. Continue does nothing. | public | Partly (sample UI) |
-| `/confirm/:token` | One-screen delivery confirmation with 3 choices and Submit. The token is ignored; it always loads sample confirmation `c-1001`. Submit does nothing. | public | Partly (sample UI) |
+| `/confirm/:token` | Delivery confirmation with 3 choices and single-use submit. Loads by token, creates disputes on negative answers. | public | Works (sample + Supabase when configured) |
 | `/account` | Buyer overview: pending confirmations, recent reports, stats, buyer record, how confirmations work. | buyer | Works (sample data) |
 | `/account/confirmations` | Confirmations table with search, status filter, and a confirmation drawer for pending rows. | buyer | Works (sample data, in-page state) |
 | `/account/reports` | Buyer's sample reports with status, seller reply, decision, countdown, expandable timeline. | buyer | Works (sample data) |
-| `/account/settings` | Profile fields, notification checkboxes, Export my data, Delete account modal. | buyer | Partly (sample UI) |
+| `/account/settings` | Profile fields, notification checkboxes, data export download, account deletion request. | buyer | Partly (sample UI + Supabase when configured) |
 | `/dashboard` | Seller overview: dispute banner with live countdown, stats, onboarding checklist, recent orders, disputes, profile rail, Add order drawer. Always uses @loomandlane. | seller | Works (sample data, local state) |
 | `/dashboard/onboarding` | Six-step verification checklist with progress bar and tick buttons. | seller | Works (sample data, local state) |
 | `/dashboard/orders` | Orders table, search, status filter, Add order drawer with validation. | seller | Works (sample data, local state) |
@@ -361,7 +361,7 @@ Switch the dev role to `admin`. The dark sidebar (or bottom tabs) shows Overview
 - **Delivery confirmations**: no real confirmation links/tokens, no courier checks; `/confirm/:token` always shows sample `c-1001` and Submit does nothing.
 - **Trust tier calculation**: thresholds and progress text exist and are computed from the sample seller's delivery count in `src/lib/tiers.js`, but there is no service that awards/changes tiers from deliveries, time or disputes.
 - **Moderation and enforcement**: no real post flagging, no auto-checks, no hiding/removal effect on the community feed, no staff auth or permissions.
-- **Emails and notifications**: no emails for reports, replies, decisions, confirmations or notifications; notification checkboxes are samples.
+- **Emails and notifications**: no emails are sent yet. Recommended provider: Resend (free tier 100 emails/day) or Postmark; sending must be server-side (Supabase Edge Function or backend). Notification checkboxes are samples.
 - **Admin security and audit persistence**: admin pages are role-switched UI only. Audit entries made in a session are lost on reload.
 - **QR codes, sharing, exports, deletion**: QR is a placeholder; share copies a sample link to the clipboard; data export and account deletion are sample toasts/modals.
 - **Real integrations**: no payments, courier tracking, Instagram lookup/scraping, uploads, or email service.
