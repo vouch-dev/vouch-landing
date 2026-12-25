@@ -23,6 +23,15 @@ create policy "staff read audit" on public.audit_log
     auth.uid() in (select id from public.profiles where role = 'admin')
   );
 
+-- Admins can update reports (decisions, appeals).
+drop policy if exists "admins update reports" on public.reports;
+create policy "admins update reports" on public.reports
+  for update using (
+    auth.uid() in (select id from public.profiles where role = 'admin')
+  ) with check (
+    auth.uid() in (select id from public.profiles where role = 'admin')
+  );
+
 -- Seller verification updates by staff.
 alter table public.seller_verifications enable row level security;
 

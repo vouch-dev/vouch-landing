@@ -13,12 +13,36 @@ create table if not exists public.profiles (
   updated_at timestamptz not null default now()
 );
 
+-- Self-heal columns that older migrations may not have added.
+alter table public.profiles add column if not exists consented_at timestamptz;
+alter table public.profiles add column if not exists updated_at timestamptz not null default now();
+
 create table if not exists public.invites (
   email text primary key,
   role text not null default 'buyer' check (role in ('buyer', 'seller', 'admin')),
   used_at timestamptz,
   created_at timestamptz not null default now()
 );
+
+-- Self-heal columns that out-of-order or partial migrations may have missed.
+alter table public.invites add column if not exists email text;
+alter table public.invites add column if not exists role text not null default 'buyer';
+alter table public.invites add column if not exists used_at timestamptz;
+alter table public.invites add column if not exists created_at timestamptz not null default now();
+alter table public.invites add column if not exists created_by uuid references public.profiles(id) on delete set null;
+alter table public.invites add column if not exists id uuid default gen_random_uuid();
+
+-- Widen the role check so admin invites are allowed.
+alter table public.invites drop constraint if exists invites_role_check;
+alter table public.invites add constraint invites_role_check check (role in ('buyer', 'seller', 'admin'));
+
+-- Ensure email is populated and unique where missing.
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'invites_email_key' and conrelid = 'public.invites'::regclass) then
+    alter table public.invites add constraint invites_email_key unique (email);
+  end if;
+exception when others then null;
+end $$;
 
 alter table public.profiles enable row level security;
 alter table public.invites enable row level security;
@@ -116,6 +140,8 @@ begin
   where lower(email) = lower(new.email);
 
   return new;
+exception when others then
+  raise exception 'Database error saving new user: %', sqlerrm;
 end;
 $$;
 

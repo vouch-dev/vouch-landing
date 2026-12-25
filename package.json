@@ -11,12 +11,14 @@
     "lint": "node scripts/lint.mjs",
     "contrast": "node scripts/contrast.mjs",
     "check": "npm run lint && npm run contrast && npm run build",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "test:e2e": "node scripts/check-e2e-env.mjs && playwright test"
   },
   "engines": {
     "node": "22.x"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "vite": "^7.0.0"
   },
   "dependencies": {

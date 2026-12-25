@@ -7,6 +7,9 @@ dist/
 .env.*
 !.env.example
 
+# E2E test data (generated)
+.e2e-data.json
+
 # Freebuff local folders
 /freebuff-sites-build/
 .cloud-attachments/

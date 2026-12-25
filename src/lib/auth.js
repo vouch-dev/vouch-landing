@@ -164,6 +164,17 @@ export async function signInWithMagicLink(email, role = 'buyer', consented = fal
       },
     },
   });
+  if (error) {
+    const msg = String(error.message || '');
+    if (/database error saving new user/i.test(msg)) {
+      return {
+        error: new Error(
+          'Sign-in failed: the database setup may be incomplete, or this email is not on the pilot invite list. ' +
+            'Apply the auth migration (0014_part0_auth.sql) and add this email to public.invites, then try again.'
+        ),
+      };
+    }
+  }
   return { error: error || null };
 }
 
