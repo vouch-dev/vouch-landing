@@ -4,6 +4,8 @@ import { h } from '../components/ui/dom.js';
 import { IconButton } from '../components/ui/IconButton.js';
 import { Avatar } from '../components/ui/Avatar.js';
 import { useSession } from '../lib/auth.js';
+import wordmarkDark from '../../assets/vouch-wordmark-dark.png';
+import wordmarkLight from '../../assets/vouch-wordmark-light.png';
 
 // Real pages (not part of the single-page app router).
 const REAL_PAGES = new Set(['/', '/privacy', '/terms']);
@@ -24,8 +26,8 @@ export function Logo({ compact = false } = {}) {
   return h(
     'a',
     { href: '/', class: `app-logo${compact ? ' app-logo--compact' : ''}`, 'aria-label': 'Vouch home' },
-    h('img', { class: 'logo-on-light', src: '/assets/vouch-wordmark-dark.png', alt: '', width: 120, height: 34 }),
-    h('img', { class: 'logo-on-dark', src: '/assets/vouch-wordmark-light.png', alt: '', width: 120, height: 34 })
+    h('img', { class: 'logo-on-light', src: wordmarkDark, alt: '', width: 120, height: 34 }),
+    h('img', { class: 'logo-on-dark', src: wordmarkLight, alt: '', width: 120, height: 34 })
   );
 }
 
@@ -85,7 +87,7 @@ export function Topbar({ active = '' } = {}) {
               Avatar({ name: user.displayName, size: 'sm' }),
               h('span', { class: 'app-account-link__text' }, target.label)
             )
-          : h('a', linkProps('/signin', { className: 'btn btn--secondary btn--sm', active: isActive('/signin') }), 'Sign in')
+          : h('a', linkProps('/signin', { className: 'btn btn--primary btn--sm', active: isActive('/signin') }), 'Sign in')
       )
     )
   );
