@@ -469,7 +469,8 @@ import {
       a.textContent = copy.primaryLabel;
     } else {
       a.href = taggedFallback;
-      a.textContent = copy.waitlistLabel;
+      var intent = a.getAttribute('data-intent') || 'buyer';
+      a.textContent = copy.waitlistLabel + ' as a ' + (intent === 'seller' ? 'seller' : 'buyer');
     }
   });
 
