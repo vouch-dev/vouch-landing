@@ -224,7 +224,29 @@ export async function listConfirmations() {
  * @returns {Promise<import('./types.js').Confirmation | null>}
  */
 export async function getConfirmation(id) {
-  return respond(CONFIRMATIONS.find((c) => c.id === id) || null);
+  const sb = getSupabase();
+  if (sb) {
+    const { data, error } = await sb.from('confirmations').select('*').eq('id', id).maybeSingle();
+    if (error) throw error;
+    if (!data) return null;
+    return {
+      id: data.id,
+      sellerId: data.seller_id,
+      buyerId: data.buyer_id,
+      orderRef: data.order_ref,
+      amount: Number(data.amount),
+      trackingRef: data.tracking_ref,
+      courier: data.courier,
+      buyerContact: data.buyer_contact,
+      status: data.status,
+      createdAt: data.created_at,
+      expiresAt: data.expires_at,
+      invited: data.invited,
+      buyerInitiated: !data.invited,
+      trackingChecked: data.tracking_checked,
+    };
+  }
+  return respond(getMockConfirmations().find((c) => c.id === id) || null);
 }
 
 /* ---------- Reports ---------- */
@@ -589,114 +611,173 @@ export async function getAdminCounts() {
 
 /* ---------- Phase 8: confirmations ---------- */
 
-export async function createConfirmation({ sellerId, orderRef, amount, buyerId = null, courier = null, buyerContact = null, trackingRef = null, expiresInHours = 168 }) {
+function getMockConfirmations() {
+  if (!globalThis.__MOCK_CONFIRMATIONS__) {
+    globalThis.__MOCK_CONFIRMATIONS__ = CONFIRMATIONS.map((c) => ({
+      id: c.id,
+      token: c.id,
+      sellerId: c.sellerId,
+      buyerId: c.buyerId || null,
+      orderRef: c.orderRef,
+      amount: c.amount,
+      trackingRef: c.trackingRef,
+      courier: c.courier || null,
+      buyerContact: c.buyerContact || null,
+      status: c.status,
+      createdAt: c.createdAt,
+      expiresAt: c.expiresAt || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+      invited: c.invited !== false,
+      buyerInitiated: c.buyerInitiated === true,
+      trackingChecked: c.trackingChecked === true,
+    }));
+  }
+  return globalThis.__MOCK_CONFIRMATIONS__;
+}
+
+export async function createConfirmation({ sellerId, orderRef, amount, buyerId = null, courier = null, buyerContact = null, trackingRef = null, expiresInHours = 168, invited = true, initiatedBy = null }) {
+  if (initiatedBy === 'buyer') invited = false;
+  if (initiatedBy === 'seller') invited = true;
   const sb = getSupabase();
   const expiresAt = new Date(Date.now() + expiresInHours * 60 * 60 * 1000).toISOString();
   if (!sb) {
+    const list = getMockConfirmations();
+    if (list.some((c) => c.sellerId === sellerId && c.orderRef === orderRef)) {
+      throw new Error('Duplicate confirmation.');
+    }
     const id = `c-${Date.now()}`;
-    return respond({ id, token: id, sellerId, orderRef, amount, buyerId, courier, buyerContact, status: 'pending', createdAt: new Date().toISOString(), expiresAt });
+    const token = `tok-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const created = {
+      id,
+      token,
+      sellerId,
+      buyerId,
+      orderRef,
+      amount,
+      courier,
+      buyerContact,
+      trackingRef,
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+      expiresAt,
+      invited,
+      buyerInitiated: !invited,
+      trackingChecked: false,
+    };
+    list.push(created);
+    return respond(created);
   }
-  const { data, error } = await sb
-    .from('confirmations')
-    .insert({ seller_id: sellerId, buyer_id: buyerId, order_ref: orderRef, amount, courier, buyer_contact: buyerContact, tracking_ref: trackingRef, status: 'pending', expires_at: expiresAt, invited: true })
-    .select('*')
-    .single();
+  const { data, error } = await sb.rpc('create_confirmation', {
+    p_seller_id: sellerId,
+    p_order_ref: orderRef,
+    p_amount: amount,
+    p_buyer_id: buyerId,
+    p_courier: courier,
+    p_buyer_contact: buyerContact,
+    p_tracking_ref: trackingRef,
+    p_expires_in_hours: expiresInHours,
+    p_invited: invited,
+  });
   if (error) throw error;
+  const row = Array.isArray(data) ? data[0] : data;
   return {
-    id: data.id,
-    token: data.token,
-    sellerId: data.seller_id,
-    buyerId: data.buyer_id,
-    orderRef: data.order_ref,
-    amount: Number(data.amount),
-    courier: data.courier,
-    buyerContact: data.buyer_contact,
-    status: data.status,
-    createdAt: data.created_at,
-    expiresAt: data.expires_at,
+    id: row.id,
+    token: row.token,
+    sellerId: row.seller_id,
+    buyerId: row.buyer_id,
+    orderRef: row.order_ref,
+    amount: Number(row.amount),
+    courier: row.courier,
+    buyerContact: row.buyer_contact,
+    trackingRef: row.tracking_ref,
+    status: row.status,
+    createdAt: row.created_at,
+    expiresAt: row.expires_at,
+    invited: row.invited,
+    buyerInitiated: !row.invited,
+    trackingChecked: row.tracking_checked,
   };
 }
 
 export async function getConfirmationByToken(token) {
   const sb = getSupabase();
   if (!sb) {
-    const found = CONFIRMATIONS.find((c) => c.id === token || c.token === token) || CONFIRMATIONS[0] || null;
-    return respond(found);
+    const found = getMockConfirmations().find((c) => c.token === token || c.id === token) || null;
+    if (!found) return null;
+    return respond({ ...found, token });
   }
-  const { data, error } = await sb.from('confirmations').select('*').eq('token', token).maybeSingle();
+  const { data, error } = await sb.rpc('get_confirmation_by_token', { p_token: token });
   if (error) throw error;
-  if (!data) return null;
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row) return null;
   return {
-    id: data.id,
-    token: data.token,
-    sellerId: data.seller_id,
-    buyerId: data.buyer_id,
-    orderRef: data.order_ref,
-    amount: Number(data.amount),
-    trackingRef: data.tracking_ref,
-    courier: data.courier,
-    buyerContact: data.buyer_contact,
-    status: data.status,
-    createdAt: data.created_at,
-    expiresAt: data.expires_at,
-    invited: data.invited,
+    id: row.id,
+    token,
+    sellerId: row.seller_id,
+    buyerId: row.buyer_id,
+    orderRef: row.order_ref,
+    amount: Number(row.amount),
+    trackingRef: row.tracking_ref,
+    courier: row.courier,
+    buyerContact: row.buyer_contact,
+    status: row.status,
+    createdAt: row.created_at,
+    expiresAt: row.expires_at,
+    invited: row.invited,
+    buyerInitiated: !row.invited,
+    trackingChecked: row.tracking_checked,
   };
 }
 
-export async function submitConfirmation(token, status) {
+export async function submitConfirmation(token, status, options = {}) {
   const sb = getSupabase();
   const normalized = String(status || '').toLowerCase();
   const nextStatus = normalized === 'received' || normalized === 'ok' || normalized === 'confirmed' ? 'confirmed' : 'issue';
   if (!sb) {
-    return respond({ token, status: nextStatus, ok: true });
-  }
-  const { data: existing, error: fetchError } = await sb.from('confirmations').select('*').eq('token', token).maybeSingle();
-  if (fetchError) throw fetchError;
-  if (!existing || existing.status !== 'pending') {
-    return { token, status: 'already_submitted', ok: false };
-  }
-  if (existing.expires_at && new Date(existing.expires_at) < new Date()) {
-    return { token, status: 'expired', ok: false };
-  }
-  const { data, error } = await sb
-    .from('confirmations')
-    .update({ status: nextStatus })
-    .eq('token', token)
-    .eq('status', 'pending')
-    .select('*')
-    .maybeSingle();
-  if (error) throw error;
-  if (!data) return { token, status: 'already_submitted', ok: false };
-  if (nextStatus === 'issue') {
-    try {
-      await sb.from('reports').insert({
-        seller_id: data.seller_id,
-        reporter_id: null,
-        transaction_ref: data.tracking_ref || data.order_ref,
-        amount: data.amount,
-        description: `Confirmation answer: ${normalized || 'problem'}.`,
-        status: 'awaiting_reply',
-        reply_due_at: new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString(),
-      });
-    } catch {
-      // Best effort: the confirmation is still recorded.
+    const list = getMockConfirmations();
+    const conf = list.find((c) => c.token === token || c.id === token);
+    if (!conf) return { token, status: 'not_found', ok: false };
+    if (conf.expiresAt && new Date(conf.expiresAt) < new Date()) {
+      return { token, status: 'expired', ok: false };
     }
+    if (conf.status !== 'pending') {
+      return { token, status: 'already_submitted', ok: false };
+    }
+    conf.status = nextStatus;
+    conf.submittedAt = new Date().toISOString();
+    return respond({ token, status: nextStatus, ok: true, id: conf.id });
   }
-  try { await recomputeSellerTier(data.seller_id); } catch { /* best effort */ }
-  return data
-    ? { token: data.token, status: data.status, ok: true }
-    : { token, status: 'already_submitted', ok: false };
+  const { data, error } = await sb.rpc('submit_confirmation', {
+    p_token: token,
+    p_status: status,
+    p_submitter_id: options.submitterId || options.buyerId || null,
+  });
+  if (error) throw error;
+  const row = Array.isArray(data) ? data[0] : data;
+  const result = { token, status: row.status, ok: row.ok, id: row.id };
+  if (row.ok && row.status === 'confirmed' && row.seller_id) {
+    try { await recomputeSellerTier(row.seller_id); } catch { /* best effort */ }
+  }
+  return result;
 }
 
 /* ---------- Confirmation tracking check (Phase 9.5) ---------- */
 
 export async function markTrackingChecked(confirmationId, by = null) {
   const sb = getSupabase();
-  if (!sb) return respond({ confirmationId, trackingChecked: true });
-  const { data, error } = await sb.from('confirmations').update({ tracking_checked: true, tracking_checked_by: by, tracking_checked_at: new Date().toISOString() }).eq('id', confirmationId).select('*').single();
+  if (!sb) {
+    const conf = getMockConfirmations().find((c) => c.id === confirmationId);
+    if (conf) conf.trackingChecked = true;
+    return respond({ confirmationId, trackingChecked: true, checkedAt: new Date().toISOString() });
+  }
+  const { data, error } = await sb.rpc('mark_confirmation_tracking_checked', {
+    p_confirmation_id: confirmationId,
+    p_by: by,
+  });
   if (error) throw error;
-  return { confirmationId: data.id, trackingChecked: data.tracking_checked, checkedAt: data.tracking_checked_at };
+  const row = Array.isArray(data) ? data[0] : data;
+  return { confirmationId: row.id, trackingChecked: row.tracking_checked, checkedAt: row.tracking_checked_at };
 }
+
 
 /* ---------- Phase 8: reports and audit ---------- */
 
@@ -853,7 +934,7 @@ export async function recomputeSellerTier(sellerId) {
   if (!sb) return null;
   const { data: seller } = await sb.from('sellers').select('*').eq('id', sellerId).maybeSingle();
   if (!seller) return null;
-  const { data: confs } = await sb.from('confirmations').select('buyer_contact,buyer_id').eq('seller_id', sellerId).eq('status', 'confirmed');
+  const { data: confs } = await sb.from('confirmations').select('buyer_contact,buyer_id,tracking_checked').eq('seller_id', sellerId).eq('status', 'confirmed').eq('tracking_checked', true);
   const { data: reps } = await sb.from('reports').select('id,status').eq('seller_id', sellerId);
   const confirmed = (confs || []).length;
   const distinctBuyers = new Set((confs || []).map((c) => c.buyer_contact || c.buyer_id)).size;
