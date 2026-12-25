@@ -77,18 +77,18 @@ function noindex() {
   };
 }
 
-
 // Cloudflare Pages SPA fallback for preview builds: any path that is not a real
 // file is served as app.html with a 200 status, so client routes such as
 // /lookup and /community open directly. Written only when the app is enabled,
-// so production builds keep app routes hidden.
+// so production builds keep app routes hidden. Destination uses the clean URL
+// /app (not /app.html) to avoid a clean-URL redirect loop on Pages.
 function spaFallback(appEnabled) {
   return {
     name: 'vouch-spa-fallback',
     closeBundle() {
       if (!appEnabled) return;
       const target = resolve(process.cwd(), 'dist', '_redirects');
-      writeFileSync(target, '/* /app.html 200\n');
+      writeFileSync(target, '/* /app 200\n');
     },
   };
 }
