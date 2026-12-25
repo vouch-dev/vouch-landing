@@ -785,6 +785,10 @@ export async function createReport({ sellerId, reporterId, transactionRef, amoun
   if (!transactionRef || !String(transactionRef).trim()) {
     throw new Error('Transaction ID is required.');
   }
+  const matched = await matchPaymentIdentifier(sellerId, String(transactionRef).trim());
+  if (!matched) {
+    throw new Error('Transaction ID does not match a payment identifier for this seller.');
+  }
   const sb = getSupabase();
   const replyDueAt = new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString();
   if (!sb) {
@@ -850,7 +854,7 @@ export async function setReportDecision(reportId, { outcome, note, by }) {
   if (!sb) {
     return respond({ reportId, outcome, status, note, at: new Date().toISOString(), by });
   }
-  const { error: reportError } = await sb.from('reports').update({ status }).eq('id', reportId);
+  const { error: reportError } = await sb.from('reports').update({ status, decided_by: by, decided_at: new Date().toISOString() }).eq('id', reportId);
   if (reportError) throw reportError;
   const { error: auditError } = await sb.from('audit_log').insert({
     actor_id: null,
@@ -900,6 +904,10 @@ export async function hasDuplicateReport(sellerId, transactionRef) {
 }
 
 export async function uploadEvidence(reportId, file) {
+  const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf'];
+  const maxBytes = 5 * 1024 * 1024;
+  if (!allowed.includes(file.type)) throw new Error('Unsupported file type.');
+  if (file.size > maxBytes) throw new Error('File too large.');
   const sb = getSupabase();
   if (!sb) return { id: `ev-${Date.now()}`, reportId, fileName: file.name, storagePath: `mock/${file.name}`, createdAt: new Date().toISOString() };
   const safeName = `${Date.now()}-${Math.random().toString(36).slice(2)}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
@@ -926,6 +934,68 @@ export async function getEvidenceSignedUrl(storagePath, expiresIn = 60) {
   if (error) throw error;
   return data?.signedUrl || null;
 }
+
+
+/* ---------- Report appeals and public counts (Phase 9.5 Part 3) ---------- */
+
+export async function submitAppeal(reportId, text, by = null) {
+  const sb = getSupabase();
+  if (!sb) {
+    return respond({ reportId, appealText: text, appealedAt: new Date().toISOString(), by });
+  }
+  const { data, error } = await sb
+    .from('reports')
+    .update({ appeal_text: text, appealed_at: new Date().toISOString() })
+    .eq('id', reportId)
+    .is('appeal_text', null)
+    .select('*')
+    .single();
+  if (error) throw error;
+  return { reportId: data.id, appealText: data.appeal_text, appealedAt: data.appealed_at, by };
+}
+
+export async function decideAppeal(reportId, { outcome, note, by }) {
+  const sb = getSupabase();
+  if (!sb) {
+    return respond({ reportId, outcome, note, by, at: new Date().toISOString() });
+  }
+  const { data: report, error: fetchError } = await sb.from('reports').select('decided_by').eq('id', reportId).maybeSingle();
+  if (fetchError) throw fetchError;
+  if (report?.decided_by && report.decided_by === by) {
+    throw new Error('A different reviewer must decide the appeal.');
+  }
+  const status = outcome === 'confirmed' ? 'confirmed' : outcome === 'dismissed' ? 'dismissed' : 'resolved';
+  const { error } = await sb.from('reports').update({
+    appeal_decision: outcome,
+    appeal_decided_by: by,
+    appeal_decided_at: new Date().toISOString(),
+    status,
+  }).eq('id', reportId);
+  if (error) throw error;
+  const { error: auditError } = await sb.from('audit_log').insert({
+    actor_id: by,
+    action: 'appeal_decided',
+    target: reportId,
+    reason: note,
+  });
+  if (auditError) throw auditError;
+  return { reportId, outcome, status, note, by, at: new Date().toISOString() };
+}
+
+export async function countOpenReports(sellerId) {
+  const sb = getSupabase();
+  if (!sb) {
+    return REPORTS.filter((r) => r.sellerId === sellerId && !['resolved', 'dismissed', 'confirmed'].includes(r.status)).length;
+  }
+  const { count, error } = await sb
+    .from('reports')
+    .select('id', { count: 'exact', head: true })
+    .eq('seller_id', sellerId)
+    .not('status', 'in', '(resolved,dismissed,confirmed)');
+  if (error) throw error;
+  return count || 0;
+}
+
 
 /* ---------- Tier recompute (Phase 9.5) ---------- */
 

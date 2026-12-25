@@ -48,6 +48,7 @@ test('reports mock api', async () => {
   const report = await api.getReport(reports[0]?.id || 'missing');
   // may be null for unknown
   assert.ok(report === null || typeof report === 'object');
+  await api.addPaymentIdentifier('s-loomandlane', 'upi', 'TX-1');
   const created = await api.createReport({ sellerId: 's-loomandlane', reporterId: 'u-buyer-1', transactionRef: 'TX-1', amount: 100, description: 'bad' });
   assert.equal(created.status, 'awaiting_reply');
   const reply = await api.addReportReply(created.id, 'reply', 'u-seller-1');
