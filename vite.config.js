@@ -1,6 +1,6 @@
 import { defineConfig, loadEnv } from 'vite';
 import { fileURLToPath } from 'node:url';
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, copyFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const page = (file) => fileURLToPath(new URL(file, import.meta.url));
@@ -89,6 +89,7 @@ function spaFallback(appEnabled) {
       if (!appEnabled) return;
       const target = resolve(process.cwd(), 'dist', '_redirects');
       writeFileSync(target, '/* /app 200\n');
+      copyFileSync(resolve(process.cwd(), 'dist', 'app.html'), resolve(process.cwd(), 'dist', '404.html'));
     },
   };
 }
