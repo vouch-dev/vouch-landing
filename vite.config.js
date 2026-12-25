@@ -88,7 +88,7 @@ function spaFallback(appEnabled) {
     closeBundle() {
       if (!appEnabled) return;
       const target = resolve(process.cwd(), 'dist', '_redirects');
-      writeFileSync(target, '/* /app 200\n');
+      writeFileSync(target, '/assets/* /assets/:splat 200\n/* /app 200\n');
       copyFileSync(resolve(process.cwd(), 'dist', 'app.html'), resolve(process.cwd(), 'dist', '404.html'));
     },
   };
