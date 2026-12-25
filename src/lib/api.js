@@ -538,13 +538,13 @@ export async function setVerificationStatus(sellerId, { status, notes = null, by
     if (existing) {
       const { data, error } = await sb.from('seller_verifications').update({ status, notes, verified_at: verifiedAt, verified_by: verifiedBy, updated_at: now }).eq('id', existing.id).select('*').single();
       if (error) throw error;
-      await sb.from('audit_log').insert({ actor_id: null, action: `verification_${status}`, target: sellerId, reason: notes || null });
+      await sb.from('audit_log').insert({ actor_id: by || null, action: `verification_${status}`, target: sellerId, reason: notes || null });
       try { await recomputeSellerTier(sellerId); } catch { /* best effort */ }
       return { id: data.id, sellerId: data.seller_id, status: data.status, notes: data.notes, scheduledAt: data.scheduled_at, verifiedAt: data.verified_at, verifiedBy: data.verified_by };
     }
     const { data, error } = await sb.from('seller_verifications').insert({ seller_id: sellerId, status, notes, verified_at: verifiedAt, verified_by: verifiedBy }).select('*').single();
     if (error) throw error;
-    await sb.from('audit_log').insert({ actor_id: null, action: `verification_${status}`, target: sellerId, reason: notes || null });
+    await sb.from('audit_log').insert({ actor_id: by || null, action: `verification_${status}`, target: sellerId, reason: notes || null });
     return { id: data.id, sellerId: data.seller_id, status: data.status, notes: data.notes, scheduledAt: data.scheduled_at, verifiedAt: data.verified_at, verifiedBy: data.verified_by };
   }
   let found = MOCK_VERIFICATIONS.find((x) => x.sellerId === sellerId);
@@ -1183,5 +1183,6 @@ export async function moderatePost(queueId, { action, notes, by }) {
   const status = action === 'keep' ? 'closed' : 'actioned';
   const { error } = await sb.from('moderation_queue').update({ status, notes }).eq('id', queueId);
   if (error) throw error;
+  await sb.from('audit_log').insert({ actor_id: by || null, action: 'moderate_post', target: String(queueId), reason: notes || action });
   return { queueId, action, notes, by, at: new Date().toISOString() };
 }
