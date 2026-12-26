@@ -17,7 +17,6 @@ export function renderReportPage(params) {
   const title = 'Report a seller';
   if (!canAccess('signed_in')) return accessDenied(title, 'signed_in');
   const page = h('div', { class: 'page ops-page' });
-  const forced = new URLSearchParams(window.location.search).get('state') || '';
   const handle = (params?.handle || '').trim();
 
   async function load() {

@@ -2,9 +2,8 @@
 // Maps pathnames to route stubs and wraps them in one of the six layouts.
 
 import { createPreviewBanner } from './Banner.js';
-import { createDevRoleSwitcher } from './DevRoleSwitcher.js';
-import { createStateSwitcher } from './StateSwitcher.js';
-import { demoModeActive, isPreviewBuild } from './demo.js';
+import { isPreviewBuild } from './demo.js';
+import { getCurrentUser } from '../lib/auth.js';
 import { matchRoute, NOT_FOUND } from './routes.js';
 import { renderStubPage, renderNotFoundPage } from '../pages/stub.js';
 import { onRoleChange } from '../lib/auth.js';
@@ -48,9 +47,26 @@ export function startRouter(root) {
     render();
   }
 
-  let stateSwitcher = null;
 
   function render() {
+    // Root goes to sign-in for signed-out users and to the dashboard for signed-in users.
+    if (window.location.pathname === '/') {
+      const hash = window.location.hash || '';
+      const search = window.location.search || '';
+      const isAuthCallback =
+        hash.includes('access_token') || hash.includes('refresh_token') ||
+        search.includes('code=') || search.includes('token_hash=');
+      if (!isAuthCallback) {
+        const user = getCurrentUser();
+        const target = user ? (user.role === 'seller' ? '/dashboard' : '/account') : '/signin';
+        window.history.replaceState(null, '', target);
+      } else {
+        // Finish the auth callback by clearing the hash after the session loads.
+        const user = getCurrentUser();
+        const target = user ? (user.role === 'seller' ? '/dashboard' : '/account') : '/signin';
+        window.history.replaceState(null, '', target);
+      }
+    }
     const { route, params } = matchRoute(window.location.pathname);
     const active = window.location.pathname;
     const page =
@@ -65,7 +81,6 @@ export function startRouter(root) {
     }
     root.replaceChildren(wrap(route, page, active));
     document.title = `${route.title} | Vouch preview`;
-    if (stateSwitcher) stateSwitcher.sync();
     window.scrollTo(0, 0);
   }
 
@@ -83,22 +98,15 @@ export function startRouter(root) {
   window.addEventListener('popstate', render);
   onRoleChange(render);
 
-  // Preview-only tools: banner, dev role switcher and state switcher.
-  // In ?demo=1 mode the "Framework preview. Nothing is saved." banner is always shown.
-  const demo = demoModeActive();
-  if (demo) document.documentElement.dataset.demo = '1';
-  if (demo || isPreviewBuild()) {
+  // Preview banner only. Dev role and state switchers are removed.
+  if (isPreviewBuild()) {
     document.documentElement.dataset.preview = '1';
     const banner = createPreviewBanner();
     document.body.prepend(banner);
-    // Sticky headers and columns sit below the banner.
     const setBannerHeight = () =>
       document.documentElement.style.setProperty('--banner-h', `${banner.offsetHeight}px`);
     setBannerHeight();
     window.addEventListener('resize', setBannerHeight);
-    document.body.append(createDevRoleSwitcher());
-    stateSwitcher = createStateSwitcher({ onChange: render });
-    document.body.append(stateSwitcher);
   }
 
   render();

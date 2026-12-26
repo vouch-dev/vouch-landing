@@ -14,7 +14,7 @@ import { isFlagOn, FLAG_LABELS } from '../lib/flags.js';
 
 /** Read ?state= set by the preview StateSwitcher. */
 export function getForcedState() {
-  return new URLSearchParams(window.location.search).get('state') || '';
+  return '';
 }
 
 /** Error panel with message, what to do, and a Retry button. */
@@ -65,7 +65,7 @@ export function notAllowedPanel(route) {
     { class: 'state-panel state-panel--signin' },
     h('h2', { class: 'state-panel__title' }, 'Sign in to continue'),
     h('p', { class: 'state-panel__desc' }, `This page needs ${accessText}.`),
-    h('p', { class: 'state-panel__hint' }, 'Use the Dev role switcher at the bottom left to preview a role.'),
+    h('p', { class: 'state-panel__hint' }, 'Sign in with a pilot account to continue.'),
     h('a', { class: 'btn btn--primary', href: '/signin', 'data-link': '' }, 'Sign in')
   );
 }

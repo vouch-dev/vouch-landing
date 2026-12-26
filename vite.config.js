@@ -38,6 +38,10 @@ function serveRoutes(appEnabled) {
       req.url = `/terms.html${q}`;
       return next();
     }
+    if (path === '/') {
+      req.url = `/app.html${q}`;
+      return next();
+    }
 
     // Any other path that is not a file or asset is an app route (or the app 404 page).
     // Handles can contain dots (for example @pixelbazaar.in), so only known file
@@ -90,6 +94,9 @@ function spaFallback(appEnabled) {
       const target = resolve(process.cwd(), 'dist', '_redirects');
       writeFileSync(target, '/assets/* /assets/:splat 200\n/* /app 200\n');
       copyFileSync(resolve(process.cwd(), 'dist', 'app.html'), resolve(process.cwd(), 'dist', '404.html'));
+      // Preview builds serve the app at the root address.
+      copyFileSync(resolve(process.cwd(), 'dist', 'app.html'), resolve(process.cwd(), 'dist', 'index.html'));
+
     },
   };
 }

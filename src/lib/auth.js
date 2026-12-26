@@ -5,27 +5,20 @@
 import { getSupabase } from './supabase.js';
 // Mock users are not used in pilot mode.
 
-const STORAGE_KEY = 'vouch-dev-role';
 const ROLES = ['visitor', 'buyer', 'seller', 'admin'];
 const CHANGE_EVENT = 'vouch-role-change';
-const PENDING_ROLE_KEY = 'vouch-pending-role';
 
 let cachedUser = null; // { id, email, role, displayName } | null
 let initialAuthPromise = null;
 
 function dispatchRoleChange() {
   if (typeof window === 'undefined') return;
-  const role = cachedUser ? cachedUser.role : (getSupabase() ? 'visitor' : readDevRole());
+  const role = cachedUser ? cachedUser.role : 'visitor';
   window.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: { role } }));
 }
 
 function readDevRole() {
-  try {
-    const role = localStorage.getItem(STORAGE_KEY);
-    return ROLES.includes(role) ? role : 'visitor';
-  } catch {
-    return 'visitor';
-  }
+  return 'visitor';
 }
 
 export function getDevRole() {
@@ -35,16 +28,8 @@ export function getDevRole() {
 }
 
 export function setDevRole(role) {
-  const next = ROLES.includes(role) ? role : 'visitor';
-  try {
-    localStorage.setItem(STORAGE_KEY, next);
-  } catch {
-    // Storage can be blocked. The role just will not persist.
-  }
-  if (!getSupabase()) cachedUser = null;
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: { role: next } }));
-  }
+  // Dev role switching is removed from deployed builds. No-op.
+  return;
 }
 
 async function loadProfile(supabaseUser) {

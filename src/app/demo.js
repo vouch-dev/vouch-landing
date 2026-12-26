@@ -14,8 +14,7 @@ export function isPreviewBuild() {
 
 /** True when the current URL asks for demo mode: ?demo=1 (or ?demo=true). */
 export function demoRequested() {
-  const value = new URLSearchParams(window.location.search).get('demo');
-  return value === '1' || value === 'true';
+  return false;
 }
 
 /**
@@ -23,18 +22,7 @@ export function demoRequested() {
  * entered demo mode earlier. Production always returns false.
  */
 export function demoModeActive() {
-  if (!isPreviewBuild()) return false;
-  const requested = demoRequested();
-  try {
-    if (requested) {
-      window.sessionStorage.setItem(STORAGE_KEY, '1');
-      return true;
-    }
-    return window.sessionStorage.getItem(STORAGE_KEY) === '1';
-  } catch {
-    // Storage can be blocked. Fall back to the URL only.
-    return requested;
-  }
+  return false;
 }
 
 /** Turn demo mode off for this tab. */
