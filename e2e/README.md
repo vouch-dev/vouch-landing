@@ -21,6 +21,7 @@ The guard script (`scripts/check-e2e-env.mjs`) refuses to run if any `TEST_*` va
 - Profile save and verification status persistence.
 - Report flow: matching payment id, evidence upload, seller reply, admin decision, appeal.
 - Cross-user privacy: RLS blocks reading and changing another user's data and evidence.
+- Security: uninvited signup blocked, signed-out reads blocked, server-side report filing checks, self-grant of role/verification/tier blocked.
 
 ## Not covered
 
