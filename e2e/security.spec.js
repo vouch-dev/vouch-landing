@@ -1,16 +1,26 @@
 import { test, expect } from '@playwright/test';
 import { loadTestData, signInClient, anonClient } from './helpers/db.js';
 
-test('uninvited email cannot create an account or write data', async () => {
+test('open sign-up requires consent and never grants admin', async () => {
   const client = anonClient();
-  const email = `uninvited-${Date.now()}@test.vouch`;
+  const email = `open-${Date.now()}@test.vouch`;
+  // Without consent, sign-up is blocked on the server.
   const { data, error } = await client.auth.signUp({
     email,
     password: 'TestPass!234',
   });
-  // Either the request errors or no usable session/user is created.
   const created = !!data?.user && !error;
   expect(created).toBe(false);
+
+  // With consent, a buyer account can be created.
+  const email2 = `open2-${Date.now()}@test.vouch`;
+  const { data: data2, error: error2 } = await client.auth.signUp({
+    email: email2,
+    password: 'TestPass!234',
+    options: { data: { consented_at: new Date().toISOString(), role: 'buyer' } },
+  });
+  expect(error2).toBeNull();
+  expect(!!data2?.user).toBe(true);
 
   // A signed-out client cannot write to a public table.
   const { error: writeErr } = await client
