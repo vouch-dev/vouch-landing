@@ -16,12 +16,15 @@ create table if not exists public.app_secrets (
 
 alter table public.app_secrets enable row level security;
 
+-- Service role (server-side only) may manage secrets for setup/testing.
+grant select, insert, update, delete on public.app_secrets to service_role;
+
 -- Internal helper: readable only inside SECURITY DEFINER functions.
 create or replace function public.get_secret(p_name text)
 returns text
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   v_value text;
@@ -34,6 +37,7 @@ $$;
 revoke all on function public.get_secret(text) from public;
 revoke all on function public.get_secret(text) from anon;
 revoke all on function public.get_secret(text) from authenticated;
+grant execute on function public.get_secret(text) to service_role;
 
 -- Server-side HMAC hashing + insert. Only the seller owner may call.
 create or replace function public.add_payment_identifier(
@@ -44,7 +48,7 @@ create or replace function public.add_payment_identifier(
 returns table (id uuid, kind text, masked_value text, created_at timestamptz)
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   v_owner uuid;
@@ -54,8 +58,10 @@ declare
   v_masked text;
   v_atpos int;
   v_digits text;
+  v_new_id uuid;
+  v_created_at timestamptz;
 begin
-  select owner_id into v_owner from public.sellers where id = p_seller_id;
+  select owner_id into v_owner from public.sellers where public.sellers.id = p_seller_id;
   if v_owner is null or v_owner <> auth.uid() then
     raise exception 'Not allowed to manage this seller.';
   end if;
@@ -73,7 +79,7 @@ begin
   end if;
 
   v_norm := lower(trim(p_value));
-  v_hash := encode(hmac(v_norm, v_secret, 'sha256'), 'hex');
+  v_hash := encode(hmac(v_norm::bytea, v_secret::bytea, 'sha256'::text), 'hex');
 
   if p_kind = 'upi' then
     v_atpos := position('@' in v_norm);
@@ -91,21 +97,28 @@ begin
     end if;
   end if;
 
+  v_new_id := gen_random_uuid();
+  insert into public.payment_identifiers (id, seller_id, kind, masked_value, value_hash)
+    values (v_new_id, p_seller_id, p_kind, v_masked, v_hash);
+
+  select public.payment_identifiers.created_at into v_created_at
+    from public.payment_identifiers
+   where public.payment_identifiers.id = v_new_id;
+
   return query
-    insert into public.payment_identifiers (seller_id, kind, masked_value, value_hash)
-    values (p_seller_id, p_kind, v_masked, v_hash)
-    returning payment_identifiers.id, payment_identifiers.kind, payment_identifiers.masked_value, payment_identifiers.created_at;
+    select v_new_id as id, p_kind as kind, v_masked as masked_value, v_created_at as created_at;
 end;
 $$;
 
 grant execute on function public.add_payment_identifier(uuid, text, text) to authenticated;
+grant execute on function public.add_payment_identifier(uuid, text, text) to service_role;
 
 -- Server-side match check. Returns boolean only; never exposes hashes.
 create or replace function public.match_payment_identifier(p_seller_id uuid, p_value text)
 returns boolean
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   v_secret text;
@@ -123,7 +136,7 @@ begin
   end if;
 
   v_norm := lower(trim(p_value));
-  v_hash := encode(hmac(v_norm, v_secret, 'sha256'), 'hex');
+  v_hash := encode(hmac(v_norm::bytea, v_secret::bytea, 'sha256'::text), 'hex');
 
   select count(*) into v_count
     from public.payment_identifiers

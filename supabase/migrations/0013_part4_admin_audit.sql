@@ -32,6 +32,14 @@ create policy "admins update reports" on public.reports
     auth.uid() in (select id from public.profiles where role = 'admin')
   );
 
+drop policy if exists "reporters update own report" on public.reports;
+create policy "reporters update own report" on public.reports
+  for update using (
+    auth.uid() = reporter_id
+  ) with check (
+    auth.uid() = reporter_id
+  );
+
 -- Seller verification updates by staff.
 alter table public.seller_verifications enable row level security;
 

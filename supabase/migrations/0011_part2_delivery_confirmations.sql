@@ -19,7 +19,7 @@ begin
     where table_schema = 'public' and table_name = 'confirmations' and column_name = 'token'
   ) then
     update public.confirmations
-      set token_hash = encode(hmac(token::text, public.get_secret('payment_hash_secret'), 'sha256'), 'hex')
+      set token_hash = encode(hmac(token::text::bytea, public.get_secret('payment_hash_secret')::bytea, 'sha256'::text), 'hex')
       where token_hash is null;
   end if;
 end $$;
@@ -66,7 +66,7 @@ create or replace function public.create_confirmation(
 returns table (id uuid, token text, seller_id uuid, buyer_id uuid, order_ref text, amount numeric, courier text, buyer_contact text, tracking_ref text, status text, created_at timestamptz, expires_at timestamptz, invited boolean, tracking_checked boolean)
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   v_owner uuid;
@@ -76,7 +76,7 @@ declare
   v_expires timestamptz;
   v_id uuid;
 begin
-  select owner_id into v_owner from public.sellers where id = p_seller_id;
+  select owner_id into v_owner from public.sellers where public.sellers.id = p_seller_id;
   if v_owner is null or v_owner <> auth.uid() then
     raise exception 'Not allowed to create this confirmation.';
   end if;
@@ -90,7 +90,7 @@ begin
   end if;
 
   v_token := encode(gen_random_bytes(32), 'hex');
-  v_hash := encode(hmac(v_token, v_secret, 'sha256'), 'hex');
+  v_hash := encode(hmac(v_token::bytea, v_secret::bytea, 'sha256'::text), 'hex');
   v_expires := now() + (coalesce(p_expires_in_hours, 168) * interval '1 hour');
 
   insert into public.confirmations (
@@ -115,7 +115,7 @@ create or replace function public.get_confirmation_by_token(p_token text)
 returns table (id uuid, token text, seller_id uuid, buyer_id uuid, order_ref text, amount numeric, tracking_ref text, courier text, buyer_contact text, status text, created_at timestamptz, expires_at timestamptz, invited boolean, tracking_checked boolean)
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   v_secret text;
@@ -125,7 +125,7 @@ begin
   if v_secret is null then
     return;
   end if;
-  v_hash := encode(hmac(p_token, v_secret, 'sha256'), 'hex');
+  v_hash := encode(hmac(p_token::bytea, v_secret::bytea, 'sha256'::text), 'hex');
   return query
     select c.id, p_token, c.seller_id, c.buyer_id, c.order_ref, c.amount, c.tracking_ref, c.courier,
            c.buyer_contact, c.status, c.created_at, c.expires_at, c.invited, c.tracking_checked
@@ -141,7 +141,7 @@ create or replace function public.submit_confirmation(p_token text, p_status tex
 returns table (id uuid, token text, seller_id uuid, status text, ok boolean)
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   v_secret text;
@@ -155,7 +155,7 @@ begin
     return query select null::uuid, p_token, null::uuid, 'not_found'::text, false;
     return;
   end if;
-  v_hash := encode(hmac(p_token, v_secret, 'sha256'), 'hex');
+  v_hash := encode(hmac(p_token::bytea, v_secret::bytea, 'sha256'::text), 'hex');
 
   select * into v_conf from public.confirmations where token_hash = v_hash;
   if not found then
@@ -173,7 +173,7 @@ begin
     return;
   end if;
 
-  select owner_id into v_owner from public.sellers where id = v_conf.seller_id;
+  select owner_id into v_owner from public.sellers where public.sellers.id = v_conf.seller_id;
   if v_conf.buyer_id is not null and v_conf.buyer_id = v_owner then
     return query select v_conf.id, p_token, v_conf.seller_id, 'self_confirm_blocked'::text, false;
     return;
@@ -190,7 +190,7 @@ begin
 
   update public.confirmations
     set status = v_next, submitted_at = now()
-    where id = v_conf.id and status = 'pending'
+    where public.confirmations.id = v_conf.id and public.confirmations.status = 'pending'
     returning * into v_conf;
 
   if not found then
@@ -216,19 +216,29 @@ create or replace function public.mark_confirmation_tracking_checked(p_confirmat
 returns table (id uuid, tracking_checked boolean, tracking_checked_at timestamptz)
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
+declare
+  v_new_id uuid;
+  v_checked boolean;
+  v_checked_at timestamptz;
 begin
-  if p_by is null or p_by not in (select id from public.profiles where role = 'admin') then
+  if p_by is null or p_by not in (select public.profiles.id from public.profiles where role = 'admin') then
     raise exception 'Only staff can mark courier checks.';
   end if;
+  update public.confirmations
+     set tracking_checked = true,
+         tracking_checked_by = p_by,
+         tracking_checked_at = now()
+   where public.confirmations.id = p_confirmation_id;
+
+  select public.confirmations.id, public.confirmations.tracking_checked, public.confirmations.tracking_checked_at
+    into v_new_id, v_checked, v_checked_at
+    from public.confirmations
+   where public.confirmations.id = p_confirmation_id;
+
   return query
-    update public.confirmations
-       set tracking_checked = true,
-           tracking_checked_by = p_by,
-           tracking_checked_at = now()
-     where id = p_confirmation_id
-     returning public.confirmations.id, public.confirmations.tracking_checked, public.confirmations.tracking_checked_at;
+    select v_new_id as id, v_checked as tracking_checked, v_checked_at as tracking_checked_at;
 end;
 $$;
 

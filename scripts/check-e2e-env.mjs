@@ -1,6 +1,25 @@
 // Refuse to run E2E tests unless a separate Supabase TEST project is configured.
 // Never fall back to the pilot database.
 
+// Load .env.test.local if present so a single command works.
+import { readFileSync, existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+const envPath = resolve(process.cwd(), '.env.test.local');
+if (existsSync(envPath)) {
+  for (const line of readFileSync(envPath, 'utf8').split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const eq = trimmed.indexOf('=');
+    if (eq === -1) continue;
+    const key = trimmed.slice(0, eq).trim();
+    let val = trimmed.slice(eq + 1).trim();
+    if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+      val = val.slice(1, -1);
+    }
+    if (process.env[key] === undefined) process.env[key] = val;
+  }
+}
+
 const required = [
   'TEST_SUPABASE_URL',
   'TEST_SUPABASE_ANON_KEY',

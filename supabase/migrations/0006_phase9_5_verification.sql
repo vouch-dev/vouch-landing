@@ -13,6 +13,16 @@ create table if not exists seller_verifications (
   updated_at timestamptz not null default now()
 );
 
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint where conname = 'seller_verifications_seller_id_key' and conrelid = 'public.seller_verifications'::regclass
+  ) then
+    alter table public.seller_verifications add constraint seller_verifications_seller_id_key unique (seller_id);
+  end if;
+exception when others then null;
+end $$;
+
 alter table seller_verifications enable row level security;
 
 drop policy if exists "owners read own verification" on seller_verifications;

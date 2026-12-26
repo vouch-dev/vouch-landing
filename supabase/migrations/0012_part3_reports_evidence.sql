@@ -65,6 +65,7 @@ create policy "evidence objects insertable by reporter" on storage.objects
 alter table public.reports enable row level security;
 
 drop policy if exists "reports readable by reporter or seller owner" on public.reports;
+drop policy if exists "reports readable by reporter or seller owner or admin" on public.reports;
 create policy "reports readable by reporter or seller owner or admin" on public.reports
   for select using (
     auth.uid() = reporter_id
@@ -77,7 +78,7 @@ create or replace function public.count_open_reports(p_seller_id uuid)
 returns integer
 language sql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
   select count(*)::int from public.reports
   where seller_id = p_seller_id

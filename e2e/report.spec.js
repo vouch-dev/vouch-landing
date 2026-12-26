@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { createClient } from '@supabase/supabase-js';
 import { loadTestData, signInClient } from './helpers/db.js';
 
 test('report requires matching payment id; evidence private; seller reply and decision', async () => {

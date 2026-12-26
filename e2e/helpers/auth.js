@@ -14,6 +14,7 @@ export async function signInAs(page, email) {
   const { data, error } = await admin.auth.admin.generateLink({
     type: 'magiclink',
     email,
+    options: { redirectTo: 'http://127.0.0.1:4173' },
   });
   if (error) throw error;
   const link = data.properties.action_link;

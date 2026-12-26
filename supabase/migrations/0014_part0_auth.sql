@@ -59,7 +59,7 @@ create or replace function public.is_admin()
 returns boolean
 language sql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
   select exists (
     select 1 from public.profiles where id = auth.uid() and role = 'admin'
@@ -96,7 +96,7 @@ create or replace function public.check_invite(p_email text)
 returns table(role text, used_at timestamptz)
 language sql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
   select i.role, i.used_at
   from public.invites i
@@ -110,7 +110,7 @@ create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   v_invite public.invites%rowtype;
@@ -149,3 +149,21 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
 after insert on auth.users
 for each row execute function public.handle_new_user();
+
+-- Service role (server-side only) privileges for setup, admin and E2E tooling.
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+grant all on all routines in schema public to service_role;
+alter default privileges in schema public grant all on tables to service_role;
+alter default privileges in schema public grant all on sequences to service_role;
+alter default privileges in schema public grant all on routines to service_role;
+
+-- Authenticated and anon roles need table-level privileges; RLS policies enforce row access.
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to anon, authenticated;
+grant usage, select on all sequences in schema public to anon, authenticated;
+grant execute on all routines in schema public to anon, authenticated;
+alter default privileges in schema public grant select, insert, update, delete on tables to anon, authenticated;
+alter default privileges in schema public grant usage, select on sequences to anon, authenticated;
+alter default privileges in schema public grant execute on routines to anon, authenticated;
