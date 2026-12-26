@@ -552,8 +552,8 @@ function renderDrawer(theme) {
 
 function renderModal(theme) {
   const modal = Modal({
-    title: 'Coming soon',
-    description: 'Submitting a report is not live yet. Nothing is saved.',
+    title: 'Private pilot',
+    description: 'Submitting a report is not live yet.',
     content: h('p', { style: { margin: 0, color: 'var(--muted)' } }, 'This dialog shows the standard actions.'),
     actions: [
       Button({ label: 'Close', variant: 'secondary', onClick: () => modal.close() }),
@@ -618,7 +618,7 @@ function renderEmpty() {
 }
 
 function renderComingSoon() {
-  return ComingSoon({ title: 'Reports are not live yet', description: 'This is the real layout with sample data. Actions stay off until the feature flag is on.' });
+  return ComingSoon({ title: 'Private pilot', description: 'Reports are not live yet.' });
 }
 
 function renderAvatars() {

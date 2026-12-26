@@ -60,7 +60,7 @@ function mapSeller(row) {
  * @returns {Promise<import('./types.js').Seller[]>}
  */
 export async function searchSellers(query = '') {
-  const sb = getSupabase();
+  const sb = getSupabase();
   const q = String(query).trim().toLowerCase().replace(/^@/, '');
   if (sb) {
     let request = sb.from('sellers').select('*').order('handle', { ascending: true });
@@ -81,7 +81,7 @@ export async function searchSellers(query = '') {
  * @returns {Promise<import('./types.js').Seller | null>}
  */
 export async function getSellerByOwner(ownerId) {
-  const sb = getSupabase();
+  const sb = getSupabase();
   if (sb) {
     if (!ownerId) return null;
     const { data, error } = await sb.from('sellers').select('*').eq('owner_id', ownerId).maybeSingle();
@@ -98,7 +98,7 @@ export async function getSellerByOwner(ownerId) {
  * @returns {Promise<import('./types.js').Seller | null>}
  */
 export async function getSeller(handle) {
-  const sb = getSupabase();
+  const sb = getSupabase();
   const q = String(handle).trim().toLowerCase().replace(/^@/, '');
   if (sb) {
     const { data, error } = await sb.from('sellers').select('*').ilike('handle', q).maybeSingle();
@@ -111,7 +111,7 @@ export async function getSeller(handle) {
 
 /** @returns {Promise<import('./types.js').Seller[]>} */
 export async function listSellers() {
-  const sb = getSupabase();
+  const sb = getSupabase();
   if (sb) {
     const { data, error } = await sb.from('sellers').select('*').order('handle', { ascending: true });
     if (error) throw error;
@@ -143,7 +143,7 @@ function enrichPost(post) {
  * @returns {Promise<import('./types.js').Post[]>}
  */
 export async function listPosts(lane) {
-  const sb = getSupabase();
+  const sb = getSupabase();
   if (sb) {
     let query = sb
       .from('posts')
@@ -188,15 +188,42 @@ export async function listPosts(lane) {
  * @returns {Promise<import('./types.js').Post | null>}
  */
 export async function getPost(id) {
-  const post = POSTS.find((p) => p.id === id) || null;
-  return respond(post ? enrichPost(post) : null);
+  const sb = getSupabase();
+  if (!sb) {
+    const post = POSTS.find((p) => p.id === id) || null;
+    return respond(post ? enrichPost(post) : null);
+  }
+  const { data, error } = await sb.from('posts').select('*, author:profiles!author_id(id,email,display_name,role), seller:sellers!seller_id(id,handle,category,tier,confirmed_deliveries,independent_share,dispute_rate,open_disputes,active_since,status), replies:post_replies(id,author_id,body,created_at,is_seller_reply,author:profiles!author_id(id,email,display_name,role))').eq('id', id).maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  return {
+    id: data.id,
+    authorId: data.author_id,
+    sellerId: data.seller_id,
+    lane: data.lane,
+    category: data.category,
+    type: data.type,
+    body: data.body,
+    createdAt: data.created_at,
+    helpful: data.helpful ?? 0,
+    replies: (data.replies || []).map((reply) => ({
+      id: reply.id,
+      authorId: reply.author_id,
+      body: reply.body,
+      createdAt: reply.created_at,
+      isSeller: Boolean(reply.is_seller_reply),
+      author: reply.author ? { id: reply.author.id, email: reply.author.email, displayName: reply.author.display_name, role: reply.author.role } : undefined,
+    })),
+    author: data.author ? { id: data.author.id, email: data.author.email, displayName: data.author.display_name, role: data.author.role } : undefined,
+    seller: data.seller ? { id: data.seller.id, handle: data.seller.handle, category: data.seller.category, tier: data.seller.tier, confirmedDeliveries: data.seller.confirmed_deliveries ?? 0, independentShare: Number(data.seller.independent_share ?? 0), disputeRate: Number(data.seller.dispute_rate ?? 0), openDisputes: data.seller.open_disputes ?? 0, activeSince: data.seller.active_since, status: data.seller.status } : null,
+  };
 }
 
 /* ---------- Confirmations ---------- */
 
 /** @returns {Promise<import('./types.js').Confirmation[]>} */
 export async function listConfirmations() {
-  const sb = getSupabase();
+  const sb = getSupabase();
   if (sb) {
     const { data, error } = await sb.from('confirmations').select('*').order('created_at', { ascending: false });
     if (error) throw error;
@@ -224,7 +251,7 @@ export async function listConfirmations() {
  * @returns {Promise<import('./types.js').Confirmation | null>}
  */
 export async function getConfirmation(id) {
-  const sb = getSupabase();
+  const sb = getSupabase();
   if (sb) {
     const { data, error } = await sb.from('confirmations').select('*').eq('id', id).maybeSingle();
     if (error) throw error;
@@ -257,8 +284,26 @@ export async function getConfirmation(id) {
  * @returns {Promise<import('./types.js').Report[]>}
  */
 export async function listReports(sellerId) {
-  const found = sellerId ? REPORTS.filter((r) => r.sellerId === sellerId) : REPORTS;
-  return respond(found);
+  const sb = getSupabase();
+  if (!sb) {
+    const found = sellerId ? REPORTS.filter((r) => r.sellerId === sellerId) : REPORTS;
+    return respond(found);
+  }
+  let q = sb.from('reports').select('*').order('created_at', { ascending: false });
+  if (sellerId) q = q.eq('seller_id', sellerId);
+  const { data, error } = await q;
+  if (error) throw error;
+  return (data || []).map((row) => ({
+    id: row.id,
+    sellerId: row.seller_id,
+    reporterId: row.reporter_id,
+    status: row.status,
+    transactionRef: row.transaction_ref,
+    amount: row.amount === null ? null : Number(row.amount),
+    description: row.description,
+    replyDueAt: row.reply_due_at,
+    createdAt: row.created_at,
+  }));
 }
 
 /**
@@ -267,7 +312,7 @@ export async function listReports(sellerId) {
  * @returns {Promise<import('./types.js').Delivery[]>}
  */
 export async function listDeliveries(sellerId) {
-  const sb = getSupabase();
+  const sb = getSupabase();
   if (sb) {
     const { data, error } = await sb
       .from('confirmations')
@@ -298,7 +343,7 @@ export async function listDeliveries(sellerId) {
  * @returns {Promise<{ seller: import('./types.js').Seller, deliveries: import('./types.js').Delivery[], posts: (import('./types.js').Post & { author?: import('./types.js').User })[], confirmations: import('./types.js').Confirmation[] } | null>}
  */
 export async function getSellerProfile(handle) {
-  const sb = getSupabase();
+  const sb = getSupabase();
   const q = String(handle).trim().toLowerCase().replace(/^@/, '');
   if (sb) {
     const { data: sellerRow, error: sellerError } = await sb
@@ -376,11 +421,34 @@ export async function getSellerProfile(handle) {
  * @returns {Promise<{ report: any, seller: import('./types.js').Seller | null, reporter: import('./types.js').User | null } | null>}
  */
 export async function getReport(id) {
-  const report = REPORTS.find((r) => r.id === id) || null;
-  if (!report) return respond(null);
-  const seller = SELLERS.find((s) => s.id === report.sellerId) || null;
-  const reporter = USERS.find((u) => u.id === report.reporterId) || null;
-  return respond({ report, seller, reporter });
+  const sb = getSupabase();
+  if (!sb) {
+    const report = REPORTS.find((r) => r.id === id) || null;
+    if (!report) return respond(null);
+    const seller = SELLERS.find((s) => s.id === report.sellerId) || null;
+    const reporter = USERS.find((u) => u.id === report.reporterId) || null;
+    return respond({ report, seller, reporter });
+  }
+  const { data: report, error } = await sb.from('reports').select('*').eq('id', id).maybeSingle();
+  if (error) throw error;
+  if (!report) return null;
+  const { data: seller } = await sb.from('sellers').select('*').eq('id', report.seller_id).maybeSingle();
+  const { data: reporter } = await sb.from('profiles').select('id,email,display_name,role').eq('id', report.reporter_id).maybeSingle();
+  return {
+    report: {
+      id: report.id,
+      sellerId: report.seller_id,
+      reporterId: report.reporter_id,
+      status: report.status,
+      transactionRef: report.transaction_ref,
+      amount: report.amount === null ? null : Number(report.amount),
+      description: report.description,
+      replyDueAt: report.reply_due_at,
+      createdAt: report.created_at,
+    },
+    seller: seller ? { id: seller.id, handle: seller.handle, category: seller.category, tier: seller.tier, confirmedDeliveries: seller.confirmed_deliveries ?? 0, independentShare: Number(seller.independent_share ?? 0), disputeRate: Number(seller.dispute_rate ?? 0), openDisputes: seller.open_disputes ?? 0, activeSince: seller.active_since, status: seller.status } : null,
+    reporter: reporter ? { id: reporter.id, email: reporter.email, displayName: reporter.display_name, role: reporter.role } : null,
+  };
 }
 
 /* ---------- Seller profile and payment identifiers (Phase 9.5) ---------- */
@@ -408,7 +476,7 @@ function maskValue(kind, value) {
 const MOCK_PAYMENT_IDENTIFIERS = [];
 
 export async function updateSellerProfile(sellerId, patch) {
-  const sb = getSupabase();
+  const sb = getSupabase();
   const allowed = {
     display_name: patch.displayName ?? null,
     category: patch.category ?? null,
@@ -429,7 +497,7 @@ export async function updateSellerProfile(sellerId, patch) {
 }
 
 export async function listPaymentIdentifiers(sellerId) {
-  const sb = getSupabase();
+  const sb = getSupabase();
   if (sb) {
     const { data, error } = await sb.from('payment_identifiers').select('id, kind, masked_value, created_at').eq('seller_id', sellerId).order('created_at', { ascending: false });
     if (error) throw error;
@@ -440,7 +508,7 @@ export async function listPaymentIdentifiers(sellerId) {
 
 export async function addPaymentIdentifier(sellerId, kind, rawValue) {
   if (!rawValue || !String(rawValue).trim()) throw new Error('Value is required.');
-  const sb = getSupabase();
+  const sb = getSupabase();
   if (sb) {
     // Hashing and masking happen on the server via a SECURITY DEFINER RPC.
     // The raw value is never stored or returned.
@@ -462,7 +530,7 @@ export async function addPaymentIdentifier(sellerId, kind, rawValue) {
 }
 
 export async function removePaymentIdentifier(id) {
-  const sb = getSupabase();
+  const sb = getSupabase();
   if (sb) {
     const { error } = await sb.from('payment_identifiers').delete().eq('id', id);
     if (error) throw error;
@@ -475,7 +543,7 @@ export async function removePaymentIdentifier(id) {
 
 export async function matchPaymentIdentifier(sellerId, transactionRef) {
   if (!transactionRef) return false;
-  const sb = getSupabase();
+  const sb = getSupabase();
   if (sb) {
     const { data, error } = await sb.rpc('match_payment_identifier', {
       p_seller_id: sellerId,
@@ -493,7 +561,7 @@ export async function matchPaymentIdentifier(sellerId, transactionRef) {
 const MOCK_VERIFICATIONS = [];
 
 export async function getVerification(sellerId) {
-  const sb = getSupabase();
+  const sb = getSupabase();
   if (sb) {
     const { data, error } = await sb.from('seller_verifications').select('*').eq('seller_id', sellerId).maybeSingle();
     if (error) throw error;
@@ -504,7 +572,7 @@ export async function getVerification(sellerId) {
 }
 
 export async function scheduleVerification(sellerId) {
-  const sb = getSupabase();
+  const sb = getSupabase();
   const now = new Date().toISOString();
   if (sb) {
     const { data: existing } = await sb.from('seller_verifications').select('id').eq('seller_id', sellerId).maybeSingle();
@@ -529,7 +597,7 @@ export async function scheduleVerification(sellerId) {
 }
 
 export async function setVerificationStatus(sellerId, { status, notes = null, by = null }) {
-  const sb = getSupabase();
+  const sb = getSupabase();
   const now = new Date().toISOString();
   if (sb) {
     const { data: existing } = await sb.from('seller_verifications').select('id').eq('seller_id', sellerId).maybeSingle();
@@ -567,15 +635,31 @@ export async function setVerificationStatus(sellerId, { status, notes = null, by
  * @returns {Promise<import('./types.js').Order[]>}
  */
 export async function listOrders(sellerId) {
-  const found = sellerId ? ORDERS.filter((o) => o.sellerId === sellerId) : ORDERS;
-  return respond(found);
+  const sb = getSupabase();
+  if (!sb) {
+    const found = sellerId ? ORDERS.filter((o) => o.sellerId === sellerId) : ORDERS;
+    return respond(found);
+  }
+  // No orders table exists yet; return an empty list so the dashboard shows an empty state.
+  return [];
 }
 
 /* ---------- Ops (Phase 5) ---------- */
 
 /** Flagged community posts for the moderation queue. @returns {Promise<any[]>} */
 export async function listFlaggedPosts() {
-  return respond(FLAGGED_POSTS);
+  const sb = getSupabase();
+  if (!sb) return respond(FLAGGED_POSTS);
+  const { data, error } = await sb.from('moderation_queue').select('*').order('created_at', { ascending: false });
+  if (error) throw error;
+  return (data || []).map((row) => ({
+    id: row.id,
+    targetType: row.target_type,
+    targetId: row.target_id,
+    status: row.status,
+    notes: row.notes,
+    createdAt: row.created_at,
+  }));
 }
 
 
@@ -589,7 +673,11 @@ export async function listOnboardingSteps() {
 
 /** @returns {Promise<import('./types.js').User[]>} */
 export async function listUsers() {
-  return respond(USERS);
+  const sb = getSupabase();
+  if (!sb) return respond(USERS);
+  const { data, error } = await sb.from('profiles').select('id,email,display_name,role').order('email', { ascending: true });
+  if (error) throw error;
+  return (data || []).map((row) => ({ id: row.id, email: row.email, displayName: row.display_name, role: row.role }));
 }
 
 /**
@@ -597,16 +685,39 @@ export async function listUsers() {
  * @returns {Promise<{ sellers: number, openReports: number, posts: number, confirmations: number }>}
  */
 export async function getAdminCounts() {
-  return respond({
-    sellers: SELLERS.length,
-    openReports: REPORTS.filter((r) => !['resolved', 'dismissed', 'confirmed'].includes(r.status)).length,
-    awaitingReply: REPORTS.filter((r) => r.status === 'awaiting_reply').length,
-    inReview: REPORTS.filter((r) => r.status === 'in_review').length,
-    flagged: FLAGGED_POSTS.length,
-    auditEntries: AUDIT_LOG.length,
-    posts: POSTS.length,
-    confirmations: CONFIRMATIONS.length,
-  });
+  const sb = getSupabase();
+  if (!sb) {
+    return respond({
+      sellers: SELLERS.length,
+      openReports: REPORTS.filter((r) => !['resolved', 'dismissed', 'confirmed'].includes(r.status)).length,
+      awaitingReply: REPORTS.filter((r) => r.status === 'awaiting_reply').length,
+      inReview: REPORTS.filter((r) => r.status === 'in_review').length,
+      flagged: FLAGGED_POSTS.length,
+      auditEntries: AUDIT_LOG.length,
+      posts: POSTS.length,
+      confirmations: CONFIRMATIONS.length,
+    });
+  }
+  const [sellers, openReports, awaitingReply, inReview, flagged, auditEntries, posts, confirmations] = await Promise.all([
+    sb.from('sellers').select('id', { count: 'exact', head: true }),
+    sb.from('reports').select('id', { count: 'exact', head: true }).not('status', 'in', '(resolved,dismissed,confirmed)'),
+    sb.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'awaiting_reply'),
+    sb.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'in_review'),
+    sb.from('moderation_queue').select('id', { count: 'exact', head: true }),
+    sb.from('audit_log').select('id', { count: 'exact', head: true }),
+    sb.from('posts').select('id', { count: 'exact', head: true }),
+    sb.from('confirmations').select('id', { count: 'exact', head: true }),
+  ]);
+  return {
+    sellers: sellers.count || 0,
+    openReports: openReports.count || 0,
+    awaitingReply: awaitingReply.count || 0,
+    inReview: inReview.count || 0,
+    flagged: flagged.count || 0,
+    auditEntries: auditEntries.count || 0,
+    posts: posts.count || 0,
+    confirmations: confirmations.count || 0,
+  };
 }
 
 /* ---------- Phase 8: confirmations ---------- */
@@ -637,7 +748,7 @@ function getMockConfirmations() {
 export async function createConfirmation({ sellerId, orderRef, amount, buyerId = null, courier = null, buyerContact = null, trackingRef = null, expiresInHours = 168, invited = true, initiatedBy = null }) {
   if (initiatedBy === 'buyer') invited = false;
   if (initiatedBy === 'seller') invited = true;
-  const sb = getSupabase();
+  const sb = getSupabase();
   const expiresAt = new Date(Date.now() + expiresInHours * 60 * 60 * 1000).toISOString();
   if (!sb) {
     const list = getMockConfirmations();
@@ -699,7 +810,7 @@ export async function createConfirmation({ sellerId, orderRef, amount, buyerId =
 }
 
 export async function getConfirmationByToken(token) {
-  const sb = getSupabase();
+  const sb = getSupabase();
   if (!sb) {
     const found = getMockConfirmations().find((c) => c.token === token || c.id === token) || null;
     if (!found) return null;
@@ -729,7 +840,7 @@ export async function getConfirmationByToken(token) {
 }
 
 export async function submitConfirmation(token, status, options = {}) {
-  const sb = getSupabase();
+  const sb = getSupabase();
   const normalized = String(status || '').toLowerCase();
   const nextStatus = normalized === 'received' || normalized === 'ok' || normalized === 'confirmed' ? 'confirmed' : 'issue';
   if (!sb) {
@@ -763,7 +874,7 @@ export async function submitConfirmation(token, status, options = {}) {
 /* ---------- Confirmation tracking check (Phase 9.5) ---------- */
 
 export async function markTrackingChecked(confirmationId, by = null) {
-  const sb = getSupabase();
+  const sb = getSupabase();
   if (!sb) {
     const conf = getMockConfirmations().find((c) => c.id === confirmationId);
     if (conf) conf.trackingChecked = true;
@@ -789,7 +900,7 @@ export async function createReport({ sellerId, reporterId, transactionRef, amoun
   if (!matched) {
     throw new Error('Transaction ID does not match a payment identifier for this seller.');
   }
-  const sb = getSupabase();
+  const sb = getSupabase();
   const replyDueAt = new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString();
   if (!sb) {
     return respond({
@@ -834,7 +945,7 @@ export async function createReport({ sellerId, reporterId, transactionRef, amoun
 }
 
 export async function addReportReply(reportId, body, authorId) {
-  const sb = getSupabase();
+  const sb = getSupabase();
   if (!sb) {
     return respond({ id: `reply-${Date.now()}`, reportId, body, authorId, createdAt: new Date().toISOString() });
   }
@@ -850,7 +961,7 @@ export async function addReportReply(reportId, body, authorId) {
 export async function setReportDecision(reportId, { outcome, note, by }) {
   const status =
     outcome === 'confirmed' ? 'confirmed' : outcome === 'dismissed' ? 'dismissed' : 'resolved';
-  const sb = getSupabase();
+  const sb = getSupabase();
   if (!sb) {
     return respond({ reportId, outcome, status, note, at: new Date().toISOString(), by });
   }
@@ -867,7 +978,7 @@ export async function setReportDecision(reportId, { outcome, note, by }) {
 }
 
 export async function listAudit() {
-  const sb = getSupabase();
+  const sb = getSupabase();
   if (!sb) {
     return respond(AUDIT_LOG.slice().sort((a, b) => b.at.localeCompare(a.at)));
   }
@@ -886,7 +997,7 @@ export async function listAudit() {
 /* ---------- Report evidence and checks (Phase 9.5) ---------- */
 
 export async function countReportsByReporterToday(reporterId) {
-  const sb = getSupabase();
+  const sb = getSupabase();
   if (!sb) return 0;
   const start = new Date();
   start.setHours(0, 0, 0, 0);
@@ -896,7 +1007,7 @@ export async function countReportsByReporterToday(reporterId) {
 }
 
 export async function hasDuplicateReport(sellerId, transactionRef) {
-  const sb = getSupabase();
+  const sb = getSupabase();
   if (!sb) return false;
   const { data, error } = await sb.from('reports').select('id').eq('seller_id', sellerId).eq('transaction_ref', String(transactionRef).trim()).limit(1);
   if (error) throw error;
@@ -908,7 +1019,7 @@ export async function uploadEvidence(reportId, file) {
   const maxBytes = 5 * 1024 * 1024;
   if (!allowed.includes(file.type)) throw new Error('Unsupported file type.');
   if (file.size > maxBytes) throw new Error('File too large.');
-  const sb = getSupabase();
+  const sb = getSupabase();
   if (!sb) return { id: `ev-${Date.now()}`, reportId, fileName: file.name, storagePath: `mock/${file.name}`, createdAt: new Date().toISOString() };
   const safeName = `${Date.now()}-${Math.random().toString(36).slice(2)}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
   const path = `${reportId}/${safeName}`;
@@ -920,7 +1031,7 @@ export async function uploadEvidence(reportId, file) {
 }
 
 export async function listEvidence(reportId) {
-  const sb = getSupabase();
+  const sb = getSupabase();
   if (!sb) return [];
   const { data, error } = await sb.from('report_evidence').select('*').eq('report_id', reportId);
   if (error) throw error;
@@ -928,7 +1039,7 @@ export async function listEvidence(reportId) {
 }
 
 export async function getEvidenceSignedUrl(storagePath, expiresIn = 60) {
-  const sb = getSupabase();
+  const sb = getSupabase();
   if (!sb) return null;
   const { data, error } = await sb.storage.from('evidence').createSignedUrl(storagePath, expiresIn);
   if (error) throw error;
@@ -939,7 +1050,7 @@ export async function getEvidenceSignedUrl(storagePath, expiresIn = 60) {
 /* ---------- Report appeals and public counts (Phase 9.5 Part 3) ---------- */
 
 export async function submitAppeal(reportId, text, by = null) {
-  const sb = getSupabase();
+  const sb = getSupabase();
   if (!sb) {
     return respond({ reportId, appealText: text, appealedAt: new Date().toISOString(), by });
   }
@@ -955,7 +1066,7 @@ export async function submitAppeal(reportId, text, by = null) {
 }
 
 export async function decideAppeal(reportId, { outcome, note, by }) {
-  const sb = getSupabase();
+  const sb = getSupabase();
   if (!sb) {
     return respond({ reportId, outcome, note, by, at: new Date().toISOString() });
   }
@@ -983,7 +1094,7 @@ export async function decideAppeal(reportId, { outcome, note, by }) {
 }
 
 export async function countOpenReports(sellerId) {
-  const sb = getSupabase();
+  const sb = getSupabase();
   if (!sb) {
     return REPORTS.filter((r) => r.sellerId === sellerId && !['resolved', 'dismissed', 'confirmed'].includes(r.status)).length;
   }
@@ -1000,7 +1111,7 @@ export async function countOpenReports(sellerId) {
 /* ---------- Tier recompute (Phase 9.5) ---------- */
 
 export async function recomputeSellerTier(sellerId) {
-  const sb = getSupabase();
+  const sb = getSupabase();
   if (!sb) return null;
   const { data: seller } = await sb.from('sellers').select('*').eq('id', sellerId).maybeSingle();
   if (!seller) return null;
@@ -1023,7 +1134,7 @@ export async function recomputeSellerTier(sellerId) {
 /* ---------- Account export and deletion (Phase 9.5) ---------- */
 
 export async function exportUserData(userId) {
-  const sb = getSupabase();
+  const sb = getSupabase();
   if (!sb) return { userId, exportedAt: new Date().toISOString(), reports: [], confirmations: [] };
   const [{ data: profile }, { data: reports }, { data: confirmations }] = await Promise.all([
     sb.from('profiles').select('*').eq('id', userId).maybeSingle(),
@@ -1034,7 +1145,7 @@ export async function exportUserData(userId) {
 }
 
 export async function requestAccountDeletion(userId) {
-  const sb = getSupabase();
+  const sb = getSupabase();
   if (!sb) return { ok: true, message: 'Sample: nothing deleted.' };
   const { data: openReports } = await sb.from('reports').select('id').eq('reporter_id', userId).not('status', 'in', '(resolved,closed)');
   if ((openReports || []).length > 0) throw new Error('You have open reports. Resolve them before deleting your account.');
@@ -1057,7 +1168,7 @@ export async function createPost({ authorId, sellerId = null, lane = 'discussion
   if (!postRateLimiter.allow(authorId || 'anonymous')) {
     throw new Error('Rate limit reached. Try again later.');
   }
-  const sb = getSupabase();
+  const sb = getSupabase();
   if (!sb) {
     return respond({
       id: `p-${Date.now()}`,
@@ -1106,7 +1217,7 @@ export async function addPostReply(postId, { authorId, body, isSellerReply = fal
   if (!isAllowedPost(body)) {
     throw new Error('Reply contains blocked content (phone number, UPI ID or address).');
   }
-  const sb = getSupabase();
+  const sb = getSupabase();
   if (!sb) {
     return respond({ id: `reply-${Date.now()}`, postId, authorId, body, createdAt: new Date().toISOString(), isSeller: isSellerReply });
   }
@@ -1128,7 +1239,7 @@ export async function addPostReply(postId, { authorId, body, isSellerReply = fal
 }
 
 export async function toggleHelpful(postId, userId) {
-  const sb = getSupabase();
+  const sb = getSupabase();
   if (!sb) {
     return respond({ postId, userId, active: true });
   }
@@ -1144,7 +1255,7 @@ export async function toggleHelpful(postId, userId) {
 }
 
 export async function reportPost(postId, reporterId, reason) {
-  const sb = getSupabase();
+  const sb = getSupabase();
   if (!sb) {
     return respond({ id: `pr-${Date.now()}`, postId, reporterId, reason, createdAt: new Date().toISOString() });
   }
@@ -1159,7 +1270,7 @@ export async function reportPost(postId, reporterId, reason) {
 }
 
 export async function listModerationQueue() {
-  const sb = getSupabase();
+  const sb = getSupabase();
   if (!sb) {
     return respond([]);
   }
@@ -1176,7 +1287,7 @@ export async function listModerationQueue() {
 }
 
 export async function moderatePost(queueId, { action, notes, by }) {
-  const sb = getSupabase();
+  const sb = getSupabase();
   if (!sb) {
     return respond({ queueId, action, notes, by, at: new Date().toISOString() });
   }

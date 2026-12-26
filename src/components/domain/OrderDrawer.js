@@ -168,7 +168,7 @@ export function OrderDrawer({ sellerId, onAdd }) {
       h(
         'p',
         { class: 'drawer-note' },
-        'Only add orders you really sent. A confirmed delivery builds the seller record. Sample preview: the order stays in local state.'
+        'Only add orders you really sent. A confirmed delivery builds the seller record.'
       ),
       f.ref.wrap,
       f.tracking.wrap,

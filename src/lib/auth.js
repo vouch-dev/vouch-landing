@@ -3,7 +3,7 @@
 // otherwise, so the preview still works without a backend.
 
 import { getSupabase } from './supabase.js';
-import { USERS } from '../mock/users.js';
+// Mock users are not used in pilot mode.
 
 const STORAGE_KEY = 'vouch-dev-role';
 const ROLES = ['visitor', 'buyer', 'seller', 'admin'];
@@ -109,8 +109,7 @@ export function getCurrentUser() {
   if (sb) return cachedUser;
   const role = readDevRole();
   if (role === 'visitor') return null;
-  const found = USERS.find((u) => u.role === role);
-  return found || null;
+  return null;
 }
 
 export function useSession() {

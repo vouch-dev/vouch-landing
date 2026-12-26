@@ -185,7 +185,7 @@ function renderOverview({ confirmations, reports, sellers, user }) {
           h('li', {}, 'Only confirmed deliveries count on a seller’s record.'),
           h('li', {}, 'If a parcel has a problem, do not confirm it. Open a report instead.'),
           h('li', {}, 'The seller gets 72 hours to reply before staff review a report.'),
-          h('li', {}, 'Sample preview: nothing is saved.')
+          h('li', {}, 'Private pilot.')
         ),
         h(
           'div',
@@ -287,7 +287,7 @@ function renderConfirmations(confirmations, sellers) {
   let drawer;
   drawer = Drawer({
     title: 'Confirm delivery',
-    description: 'Tell us what happened with this order. Sample only: nothing is saved.',
+    description: 'Tell us what happened with this order.',
     content: drawerBody,
     footer: [
       Button({ label: 'Cancel', variant: 'secondary', onClick: () => drawer.close() }),

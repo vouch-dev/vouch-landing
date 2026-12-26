@@ -313,7 +313,7 @@ function renderOverview({ seller, orders, disputes, steps, user, head }) {
           h('a', { class: 'ops-link-row', href: '/dashboard/onboarding', 'data-link': '' }, 'Verification checklist')
         ),
       }),
-      h('p', { class: 'ops-muted ops-note' }, `Signed in as ${user ? user.displayName : 'Sample Seller One'}. Sample data only. Nothing is saved.`),
+      h('p', { class: 'ops-muted ops-note' }, `Signed in as ${user ? user.displayName : 'Seller'}.`),
     ];
 
     return [banner, stats, withRail(main, rail)];
@@ -388,7 +388,7 @@ function renderOnboarding(seller, steps) {
           { class: 'ops-muted ops-note' },
           pct === 100
             ? 'All steps done. Sample checklist only.'
-            : `${list.length - doneCount} ${list.length - doneCount === 1 ? 'step' : 'steps'} left. Ticks stay in local state and are not saved.`
+            : `${list.length - doneCount} ${list.length - doneCount === 1 ? 'step' : 'steps'} left.`
         ),
       ],
     });

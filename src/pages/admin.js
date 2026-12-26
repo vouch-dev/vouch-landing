@@ -36,7 +36,26 @@ import {
 } from '../lib/api.js';
 import { useSession, canAccess } from '../lib/auth.js';
 import { formatRs, formatDate, formatDateTime, timeAgo, maskUpi } from '../lib/format.js';
-import { AUDIT_ACTION_LABELS, AUDIT_GROUPS } from '../mock/audit.js';
+const AUDIT_ACTION_LABELS = {
+  report_filed: 'Report filed',
+  notice_sent: 'Notice sent',
+  seller_replied: 'Seller replied',
+  report_in_review: 'Moved to review',
+  report_dismissed: 'Report dismissed',
+  report_resolved: 'Report resolved',
+  report_confirmed: 'Dispute confirmed',
+  seller_approved: 'Seller approved',
+  seller_hold: 'Seller put on hold',
+  seller_rejected: 'Seller request declined',
+  post_kept: 'Post kept',
+  post_hidden: 'Post hidden',
+  post_removed: 'Post removed',
+};
+const AUDIT_GROUPS = {
+  reports: ['report_filed', 'notice_sent', 'seller_replied', 'report_in_review', 'report_dismissed', 'report_resolved', 'report_confirmed'],
+  sellers: ['seller_approved', 'seller_hold', 'seller_rejected'],
+  moderation: ['post_kept', 'post_hidden', 'post_removed'],
+};
 import {
   getDecision,
   setDecision,
@@ -221,7 +240,7 @@ function renderAdminOverview({ counts, reports, audit, sellers, confirmations })
         h('li', {}, 'Every decision needs a reason and goes to the audit log.')
       ),
     }),
-    h('p', { class: 'ops-muted ops-note' }, 'Staff area preview. All records are samples. Nothing is saved.'),
+    h('p', { class: 'ops-muted ops-note' }, 'Private pilot.'),
   ];
 
   return h('div', { class: 'ops-wrap' }, stats, withRail(main, rail));
@@ -627,7 +646,7 @@ function renderReportReview({ report, seller, reporter, user }) {
 
       const modal = Modal({
         title: 'Confirm decision',
-        description: 'This records the decision in local state and adds it to the audit log. Nothing is saved.',
+        description: 'This records the decision and adds it to the audit log.',
         content: confirmHost,
         actions: [
           Button({ label: 'Cancel', variant: 'secondary', onClick: () => modal.close() }),
@@ -820,7 +839,7 @@ function renderSellerReviews(sellers, user) {
   let drawer;
   drawer = Drawer({
     title: 'Seller review',
-    description: 'Sample review. Nothing is saved and no documents are stored.',
+    description: 'Private pilot. No documents are stored.',
     content: drawerBody,
     footer: [Button({ label: 'Cancel', variant: 'secondary', onClick: () => drawer.close() }), saveBtn],
   });
@@ -1126,7 +1145,7 @@ function renderModeration(items, user) {
   let drawer;
   drawer = Drawer({
     title: 'Review flagged post',
-    description: 'Sample post. Nothing is saved.',
+    description: 'Private pilot.',
     content: drawerBody,
     footer: [Button({ label: 'Cancel', variant: 'secondary', onClick: () => drawer.close() }), saveBtn],
   });

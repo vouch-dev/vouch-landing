@@ -12,8 +12,9 @@ import { Button } from '../ui/Button.js';
 import { IconButton } from '../ui/IconButton.js';
 import { SegmentedControl } from '../ui/SegmentedControl.js';
 import { Select } from '../ui/Select.js';
-import { POST_CATEGORIES } from '../../mock/posts.js';
+const POST_CATEGORIES = ['Fashion', 'Sneakers', 'Electronics', 'Beauty', 'Home', 'Handmade', 'Gifts'];
 import { newLocalId } from '../../lib/communityStore.js';
+import { createPost } from '../../lib/api.js';
 
 /**
  * @typedef {Object} ComposerProps
@@ -310,28 +311,32 @@ export function Composer({ lane = 'discussion', sellers = [], user = null, onPos
   body.addEventListener('input', syncValidation);
 
   /* ---------- Submit ---------- */
-  function submit() {
+  async function submit() {
     if (!canPost()) return;
     const text = body.value.trim();
-    const post = {
-      id: newLocalId('p'),
-      authorId: user.id,
-      author: user,
-      sellerId: selectedSeller ? selectedSeller.id : undefined,
-      seller: selectedSeller || null,
-      lane: 'discussion',
-      category: categorySelect.value || 'Fashion',
-      type,
-      body: text,
-      createdAt: new Date().toISOString(),
-      helpful: 0,
-      replies: [],
-      proof: proof || undefined,
-      underReview: false,
-    };
-    if (onPost) onPost(post);
-    reset();
-    closeComposer();
+    postBtn.disabled = true;
+    try {
+      const created = await createPost({
+        authorId: user.id,
+        sellerId: selectedSeller ? selectedSeller.id : null,
+        lane: 'discussion',
+        category: categorySelect.value || 'Fashion',
+        type,
+        body: text,
+      });
+      const post = {
+        ...created,
+        author: user,
+        seller: selectedSeller || null,
+      };
+      if (onPost) onPost(post);
+      reset();
+      closeComposer();
+    } catch (err) {
+      window.alert(err?.message || 'Could not post.');
+    } finally {
+      postBtn.disabled = !canPost();
+    }
   }
 
   function reset() {

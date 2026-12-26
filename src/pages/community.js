@@ -16,7 +16,7 @@ import { showToast } from '../components/ui/Toast.js';
 import { listPosts, listSellers } from '../lib/api.js';
 import { useSession } from '../lib/auth.js';
 import { getLocalPosts, addLocalPost } from '../lib/communityStore.js';
-import { POST_CATEGORIES } from '../mock/posts.js';
+const POST_CATEGORIES = ['Fashion', 'Sneakers', 'Electronics', 'Beauty', 'Home', 'Handmade', 'Gifts'];
 import { getForcedState, errorState } from './stub.js';
 
 const PAGE_SIZE = 4;
@@ -196,7 +196,7 @@ export function renderCommunityPage() {
       children: [
         h('p', { class: 'rail-line' }, Badge({ label: 'Verified purchase', tone: 'ok', dot: true, title: 'Backed by a confirmed delivery' }), ' Backed by a confirmed delivery. Only these posts count towards the record.'),
         h('p', { class: 'rail-line' }, Badge({ label: 'Unverified', tone: 'neutral', dot: true }), ' Doesn’t change the seller’s score.'),
-        h('p', { class: 'rail-note' }, 'Every post here is sample content. Nothing is saved.'),
+        h('p', { class: 'rail-note' }, 'Private pilot.'),
       ],
     }),
     Card({
@@ -220,7 +220,7 @@ export function renderCommunityPage() {
       'header',
       { class: 'page-head community-head' },
       h('div', { class: 'page-head__top' }, h('h1', { class: 'page-title' }, 'Community'), h('span', { class: 'sample-chip' }, 'Sample')),
-      h('p', { class: 'page-desc' }, 'Ask about a seller and share what happened. Sample posts only. Nothing is saved.')
+      h('p', { class: 'page-desc' }, 'Ask about a seller and share what happened.')
     ),
     h(
       'div',
@@ -379,7 +379,7 @@ export function renderCommunityPage() {
       observer.disconnect();
       observer = null;
     }
-    showToast('Sample post added. Nothing is saved.', { tone: 'ok' });
+    showToast('Post added.', { tone: 'ok' });
     renderFeed();
   }
 

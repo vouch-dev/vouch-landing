@@ -10,7 +10,7 @@ import { Button } from '../components/ui/Button.js';
 import { Textarea } from '../components/ui/Textarea.js';
 import { PostCard } from '../components/domain/PostCard.js';
 import { showToast } from '../components/ui/Toast.js';
-import { getPost } from '../lib/api.js';
+import { getPost, addPostReply } from '../lib/api.js';
 import { useSession } from '../lib/auth.js';
 import { timeAgo } from '../lib/format.js';
 import {
@@ -192,22 +192,20 @@ export function renderThreadPage(params = {}) {
       input.addEventListener('input', () => {
         sendBtn.disabled = input.value.trim().length === 0;
       });
-      function send() {
+      async function send() {
         const text = input.value.trim();
         if (!text) return;
-        const reply = {
-          id: newLocalId('rp'),
-          authorId: session.user.id,
-          author: session.user,
-          isSeller: session.user.role === 'seller',
-          body: text,
-          createdAt: new Date().toISOString(),
-        };
-        addLocalReply(post.id, reply);
-        input.value = '';
         sendBtn.disabled = true;
-        showToast('Reply added to local state. Nothing is saved.', { tone: 'ok' });
-        refreshReplies();
+        try {
+          await addPostReply(post.id, { authorId: session.user.id, body: text, isSellerReply: session.user.role === 'seller' });
+          input.value = '';
+          showToast('Reply added.', { tone: 'ok' });
+          await load();
+        } catch (err) {
+          showToast(err?.message || 'Could not add reply.', { tone: 'danger' });
+        } finally {
+          sendBtn.disabled = input.value.trim().length === 0;
+        }
       }
       return h('div', { class: 'thread-replybox' }, input, sendBtn);
     }
